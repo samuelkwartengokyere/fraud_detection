@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% block body %}
+<p><a href="{{ url_for('checks.home') }}">Back to other checks</a></p>
+<section class="verdict {{ 'bad' if c.flagged else 'good' }}">
+  <div class="gauge" style="--score:{{ c.score }};--limit:{{ c.threshold }}">
+    <svg viewBox="0 0 200 112" role="img" aria-label="Risk score {{ '%.3f'|format(c.score) }}">
+      <path class="track" d="M16 100 A84 84 0 0 1 184 100" pathLength="100"/>
+      {% if c.score > 0 %}<path class="fill" d="M16 100 A84 84 0 0 1 184 100" pathLength="100"/>{% endif %}
+      <line class="mark-line" x1="6" y1="100" x2="28" y2="100"/></svg>
+    <b data-count="{{ c.score }}" data-decimals="3">{{ "%.3f"|format(c.score) }}</b>
+  </div>
+  <div><h1>{{ "Suspicious" if c.flagged else "Looks normal" }}</h1>
+  <p>{{ title }}, check #{{ c.id }}. Alerts start at {{ "%.3f"|format(c.threshold) }} (gold mark). The score ranks risk; it is not a probability.</p></div>
+</section>
+<dl class="facts">{% for k, v in record %}<div><dt>{{ k }}</dt><dd>{{ v }}</dd></div>{% endfor %}</dl>
+<h2>Why it got this score</h2>
+<div class="panels">{% for heading, items in panels %}<div class="panel"><h3>{{ heading }}</h3>
+{% for i in items %}<div class="why" style="--i:{{ loop.index0 }}"><div class="why-label"><span>{{ i.label }}</span>{% if i.weight is not none %}<b>{{ "%+.3f"|format(i.weight) }}</b>{% endif %}</div>
+{% if i.width is not none %}<div class="axis"><i class="{{ 'up' if i.weight > 0 else 'down' }}" style="--w:{{ i.width }}%"></i></div>{% endif %}</div>
+{% else %}<p>No warning rules fired.</p>{% endfor %}</div>{% endfor %}</div>
+<p class="muted">Red raises risk and green lowers it. A normal result does not prove something is safe.</p>
+<form method="post" class="panel review"><h2>Your review</h2><input type="hidden" name="csrf" value="{{ session.csrf }}">
+<label>Status <select name="status">{% for s in statuses %}<option {{ 'selected' if s == c.status }}>{{ s }}</option>{% endfor %}</select></label>
+<label>Note <textarea name="note" rows="3">{{ c.note }}</textarea></label><button class="primary">Save review</button></form>
+{% endblock %}

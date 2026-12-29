@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% block body %}
+<p><a href="{{ url_for('index') }}">Back to dashboard</a></p>
+<section class="verdict {{ 'bad' if tx.flagged else 'good' }}">
+  <div class="gauge" style="--score:{{ tx.score }};--limit:{{ threshold }}">
+    <svg viewBox="0 0 200 112" role="img" aria-label="Risk score {{ '%.3f'|format(tx.score) }}">
+      <path class="track" d="M16 100 A84 84 0 0 1 184 100" pathLength="100"/>
+      <path class="fill" d="M16 100 A84 84 0 0 1 184 100" pathLength="100"/>
+      <line class="mark-line" x1="6" y1="100" x2="28" y2="100"/>
+    </svg>
+    <b data-count="{{ tx.score }}" data-decimals="3">{{ "%.3f"|format(tx.score) }}</b>
+  </div>
+  <div><h1>{{ "Suspicious transaction" if tx.flagged else "Looks normal" }}</h1>
+  <p>Transaction #{{ tx.id }}. Alerts start at a score of {{ "%.3f"|format(threshold) }} (gold mark). The score ranks risk; it is not a probability.</p></div>
+</section>
+
+<dl class="facts">{% for k, v in record.items() %}<div><dt>{{ {'step':'Hour number','type':'Type','amount':'Amount','nameDest':'Recipient','oldbalanceOrg':'Sender balance before','oldbalanceDest':'Recipient balance before','newbalanceOrig':'Sender balance after','newbalanceDest':'Recipient balance after'}.get(k,k) }}</dt><dd>{{ "{:,.2f}".format(v) if v is number and k != 'step' else (v.replace('_',' ').title() if k == 'type' else v) }}</dd></div>{% endfor %}</dl>
+
+<h2>Why the model scored it this way</h2>
+<div class="panels">{% for title, items in panels %}<div class="panel"><h3>{{ title }}</h3>
+<div class="legend"><span class="down">Lowers risk</span><span class="up">Raises risk</span></div>
+{% for i in items %}<div class="why" style="--i:{{ loop.index0 }}"><div class="why-label"><span>{{ i.label }}: {{ "{:,.2f}".format(i.value) }}</span><b>{{ "%+.3f"|format(i.weight) }}</b></div>
+<div class="axis"><i class="{{ 'up' if i.weight > 0 else 'down' }}" style="--w:{{ i.width/2 }}%"></i></div></div>{% endfor %}</div>{% endfor %}</div>
+<p class="muted">Explanations show what influenced the model, not proof of why fraud happened. Different methods use different scales.</p>
+
+<form method="post" class="panel review"><h2>Your review</h2><input type="hidden" name="csrf" value="{{ session.csrf }}">
+<label>Status <select name="status">{% for s in statuses %}<option {{ 'selected' if s == tx.status }}>{{ s }}</option>{% endfor %}</select></label>
+<label>Note <textarea name="note" rows="3">{{ tx.note }}</textarea></label><button class="primary">Save review</button></form>
+{% endblock %}

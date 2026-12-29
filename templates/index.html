@@ -1,0 +1,37 @@
+{% extends "base.html" %}{% block body %}
+<section class="hero">
+  <div class="hero-head">
+    <div><h1>{% if stats.open %}<span data-count="{{ stats.open }}">{{ stats.open }}</span> {{ "alert needs" if stats.open == 1 else "alerts need" }} review{% else %}No alerts waiting for review{% endif %}</h1>
+    <p>Risk score of the latest {{ recent|length }} transactions. Bars crossing the gold line are flagged.</p></div>
+    <dl>
+      <div><dt>Transactions</dt><dd data-count="{{ stats.total }}">{{ stats.total }}</dd></div>
+      <div><dt>Flagged</dt><dd data-count="{{ stats.alerts }}">{{ stats.alerts }}</dd></div>
+      <div><dt>Scoring time</dt><dd>{{ "%.2f"|format(stats.ms) }}<small> ms</small></dd></div>
+    </dl>
+  </div>
+  <div class="tape">
+    <div class="limit" style="bottom:{{ (threshold*100)|round(1) }}%"><span>Alert line {{ "%.2f"|format(threshold) }}</span></div>
+    {% for r in recent %}<a href="{{ url_for('detail', tx_id=r.id) }}" class="{{ 'hot' if r.flagged }}" style="--h:{{ [r.score*100, 2]|max|round(1) }}%;--i:{{ loop.index0 }}" data-tip="#{{ r.id }}  {{ r.type }}  {{ '{:,.2f}'.format(r.amount) }}  score {{ '%.3f'|format(r.score) }}" aria-label="Transaction {{ r.id }}, score {{ '%.3f'|format(r.score) }}"><i></i></a>
+    {% else %}<p class="empty">Upload a file or check a transaction to start the tape.</p>{% endfor %}
+  </div>
+  <p class="tip" aria-live="polite">&nbsp;</p>
+</section>
+
+<form method="post" action="{{ url_for('upload') }}" enctype="multipart/form-data" class="drop" data-busy>
+  <input type="hidden" name="csrf" value="{{ session.csrf }}">
+  <label class="zone"><input type="file" name="file" accept=".csv" required>
+    <span class="arrow" aria-hidden="true">↑</span><span><b class="filename">Drop a CSV of transactions here</b><br>or click to choose one</span></label>
+  <button class="primary">Score file</button>
+</form>
+
+<div class="toolbar">
+  <div class="tabs"><a href="{{ url_for('index') }}" class="{{ '' if only_alerts else 'on' }}">All</a><a href="{{ url_for('index', alerts=1) }}" class="{{ 'on' if only_alerts }}">Alerts only</a></div>
+  <input type="search" id="search" placeholder="Search type, amount or status" aria-label="Search transactions">
+</div>
+<div class="scroll"><table id="txs"><thead><tr><th>ID</th><th>Scored (UTC)</th><th>Type</th><th class="num">Amount</th><th>Risk score</th><th>Result</th><th>Status</th></tr></thead><tbody>
+{% for r in rows %}<tr class="{{ 'alert' if r.flagged }}" data-href="{{ url_for('detail', tx_id=r.id) }}">
+<td><a href="{{ url_for('detail', tx_id=r.id) }}">#{{ r.id }}</a></td><td>{{ r.created }}</td><td>{{ r.type.replace('_',' ').title() }}</td>
+<td class="num">{{ "{:,.2f}".format(r.amount) }}</td><td><span class="meter"><i style="--w:{{ (r.score*100)|round(1) }}%"></i></span>{{ "%.3f"|format(r.score) }}</td>
+<td><span class="pill {{ 'bad' if r.flagged else 'good' }}">{{ "Suspicious" if r.flagged else "Normal" }}</span></td><td>{{ r.status }}</td></tr>
+{% else %}<tr><td colspan="7" class="empty">No transactions to show. Upload a CSV above, or <a href="{{ url_for('new') }}">check one transaction</a>.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}
