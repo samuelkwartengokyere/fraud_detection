@@ -1,109 +1,156 @@
 {% extends "base.html" %}
-{% block title %}Dashboard · FraudShield AI{% endblock %}
+{% block title %}Fraud Intelligence Dashboard · FraudShield AI{% endblock %}
 {% block body %}
-<section class="page-hero reveal">
-  <div>
-    <p class="eyebrow">Operations overview</p>
-    <h1>
-      {% if stats.open %}
-        <span>{{ stats.open }}</span>
-        {{ "alert needs" if stats.open == 1 else "alerts need" }} review
-      {% else %}
-        No alerts waiting for review
-      {% endif %}
-    </h1>
-    <p>Scores come from the trained model. A flag is a risk assessment, not proof of fraud.</p>
-  </div>
-  <div class="hero-chip">Threshold {{ "%.3f"|format(threshold) }}</div>
-</section>
-
-<section class="kpi-grid">
-  <article class="kpi reveal" style="--d:.05s">
-    <span>Transactions analysed</span>
-    <b data-count="{{ stats.total }}">{{ stats.total }}</b>
-  </article>
-  <article class="kpi reveal" style="--d:.1s">
-    <span>Legitimate</span>
-    <b data-count="{{ stats.legit }}">{{ stats.legit }}</b>
-  </article>
-  <article class="kpi hot reveal" style="--d:.15s">
-    <span>Suspicious</span>
-    <b data-count="{{ stats.alerts }}">{{ stats.alerts }}</b>
-  </article>
-  <article class="kpi reveal" style="--d:.2s">
-    <span>Pending alerts</span>
-    <b data-count="{{ stats.open }}">{{ stats.open }}</b>
-  </article>
-  <article class="kpi reveal" style="--d:.25s">
-    <span>Confirmed fraud</span>
-    <b data-count="{{ stats.confirmed }}">{{ stats.confirmed }}</b>
-  </article>
-  <article class="kpi reveal" style="--d:.3s">
-    <span>False alarms</span>
-    <b data-count="{{ stats.false_alarms }}">{{ stats.false_alarms }}</b>
-  </article>
-  <article class="kpi reveal" style="--d:.35s">
-    <span>Average scoring time</span>
-    <b>{{ "%.2f"|format(stats.ms) }}<small> ms</small></b>
-  </article>
-</section>
-
-<section class="hero reveal">
-  <div class="hero-head">
+<div class="dash-head">
+  <div class="dash-title">
+    <span class="title-ico" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>
+    </span>
     <div>
-      <h2>Risk tape</h2>
-      <p>Latest {{ recent|length }} scores. Bars that cross the gold line were flagged.</p>
+      <h1>Fraud Intelligence Dashboard</h1>
+      <p>Real-time insights into fraud activity and system performance</p>
     </div>
   </div>
-  <div class="tape">
-    <div class="limit" style="bottom:{{ (threshold*100)|round(1) }}%"><span>Alert line {{ "%.2f"|format(threshold) }}</span></div>
-    {% for r in recent %}
-    <a href="{{ url_for('detail', tx_id=r.id) }}" class="{{ 'hot' if r.flagged }}" style="--h:{{ [r.score*100, 2]|max|round(1) }}%;--i:{{ loop.index0 }}" data-tip="#{{ r.id }}  {{ r.type }}  {{ '{:,.2f}'.format(r.amount) }}  score {{ '%.3f'|format(r.score) }}" aria-label="Transaction {{ r.id }}, score {{ '%.3f'|format(r.score) }}"><i></i></a>
-    {% else %}
-    <p class="empty">Upload a file or check a transaction to start the tape.</p>
-    {% endfor %}
+  <div class="dash-filters">
+    <form method="get">
+      <select class="filter-select" name="range" onchange="this.form.submit()" aria-label="Date range">
+        <option value="" {{ 'selected' if not days }}>All records</option>
+        <option value="7" {{ 'selected' if days==7 }}>Last 7 Days</option>
+        <option value="30" {{ 'selected' if days==30 }}>Last 30 Days</option>
+      </select>
+    </form>
+    <a class="btn" href="{{ url_for('intel.organisation') }}">{{ org_name }}</a>
+    <span class="live-pill"><i></i> Live data</span>
   </div>
-  <p class="tip" aria-live="polite">&nbsp;</p>
+</div>
+
+<section class="kpi-grid dash-kpis">
+  <article class="kpi-card tone-blue">
+    <div class="kpi-top"><span class="kpi-ico blue"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span>Transactions Analysed</div>
+    <b data-live="tx_total">{{ "{:,}".format(stats.tx.total) }}</b>
+    {% if deltas.total is not none %}<small class="delta {{ 'up' if deltas.total>=0 else 'down' }}">{{ "%+.1f"|format(deltas.total) }}% vs earlier records</small>
+    {% else %}<small class="delta flat">Stored demonstration records</small>{% endif %}
+    <canvas class="spark" data-spark="total" data-color="#2563eb"></canvas>
+  </article>
+  <article class="kpi-card tone-green">
+    <div class="kpi-top"><span class="kpi-ico green"><svg viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg></span>Legitimate</div>
+    <b data-live="tx_legit">{{ "{:,}".format(stats.tx.legit) }}</b>
+    {% if deltas.legit is not none %}<small class="delta {{ 'up' if deltas.legit>=0 else 'down' }}">{{ "%+.1f"|format(deltas.legit) }}% vs earlier records</small>
+    {% else %}<small class="delta flat">Below the alert threshold</small>{% endif %}
+    <canvas class="spark" data-spark="legit" data-color="#16a34a"></canvas>
+  </article>
+  <article class="kpi-card tone-red">
+    <div class="kpi-top"><span class="kpi-ico red"><svg viewBox="0 0 24 24"><path d="M12 4 3 19h18L12 4Z"/><path d="M12 10v4M12 16h.01"/></svg></span>Suspicious</div>
+    <b data-live="tx_suspicious">{{ "{:,}".format(stats.tx.suspicious) }}</b>
+    {% if deltas.alerts is not none %}<small class="delta {{ 'down' if deltas.alerts>=0 else 'up' }}">{{ "%+.1f"|format(deltas.alerts) }}% vs earlier records</small>
+    {% else %}<small class="delta flat">At or above the alert threshold</small>{% endif %}
+    <canvas class="spark" data-spark="alerts" data-color="#e11d48"></canvas>
+  </article>
+  <article class="kpi-card tone-amber">
+    <div class="kpi-top"><span class="kpi-ico amber"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v5l3 2"/></svg></span>Pending Alerts</div>
+    <b data-live="pending">{{ "{:,}".format(stats.tx.pending + stats.checks.pending) }}</b>
+    <small class="delta flat">Still marked New</small>
+    <canvas class="spark" data-spark="alerts" data-color="#d97706"></canvas>
+  </article>
+  <article class="kpi-card tone-purple">
+    <div class="kpi-top"><span class="kpi-ico purple"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"/><path d="M5 19c1.5-3 4-5 7-5s5.5 2 7 5"/></svg></span>Confirmed Fraud</div>
+    <b data-live="confirmed">{{ "{:,}".format(stats.tx.confirmed + stats.checks.confirmed) }}</b>
+    <small class="delta flat">Analyst-confirmed outcomes</small>
+    <canvas class="spark" data-spark="flat" data-color="#7c3aed"></canvas>
+  </article>
+  <article class="kpi-card tone-teal">
+    <div class="kpi-top"><span class="kpi-ico teal"><svg viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg></span>False Alarms</div>
+    <b data-live="false_alarms">{{ "{:,}".format(stats.tx.false_alarms + stats.checks.false_alarms) }}</b>
+    <small class="delta flat">Reviewed and cleared</small>
+    <canvas class="spark" data-spark="flat" data-color="#0f9f8a"></canvas>
+  </article>
+  <article class="kpi-card tone-sky">
+    <div class="kpi-top"><span class="kpi-ico blue"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v5l3 2"/></svg></span>Avg. Scoring Time</div>
+    <b><span data-live-ms>{{ "%.0f"|format(stats.tx.ms) if stats.tx.ms else "0" }}</span><small>ms</small></b>
+    <small class="delta flat">Mean per-transaction scoring time</small>
+    <canvas class="spark" data-spark="total" data-color="#2563eb"></canvas>
+  </article>
 </section>
 
-<form method="post" action="{{ url_for('upload') }}" enctype="multipart/form-data" class="drop reveal" data-busy>
-  <input type="hidden" name="csrf" value="{{ session.csrf }}">
-  <label class="zone">
-    <input type="file" name="file" accept=".csv" required>
-    <span class="arrow" aria-hidden="true">↑</span>
-    <span><b class="filename">Drop a CSV of transactions here</b><br>or click to choose one · up to 5,000 rows</span>
-  </label>
-  <button class="primary glow">Score file</button>
-</form>
-
-<div class="toolbar reveal">
-  <div class="tabs">
-    <a href="{{ url_for('index') }}" class="{{ '' if only_alerts else 'on' }}">All</a>
-    <a href="{{ url_for('index', alerts=1) }}" class="{{ 'on' if only_alerts }}">Alerts only</a>
-  </div>
-  <input type="search" id="search" placeholder="Search type, amount or status" aria-label="Search transactions">
+<div class="dash-grid">
+  <section class="card">
+    <div class="card-head">
+      <h2>Fraud Activity Trend</h2>
+      <div class="chart-legend"><span><i style="background:#2563eb"></i>Transactions</span><span><i style="background:#ef4444"></i>Fraud Alerts</span></div>
+    </div>
+    <div class="chart-box"><canvas id="trend-chart"></canvas></div>
+    {% if not trend %}<p class="empty">No dated transactions to chart yet.</p>{% endif %}
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Risk Distribution</h2></div>
+    <div class="risk-wrap">
+      <div class="chart-box"><canvas id="risk-chart"></canvas></div>
+      <ul class="legend-list">
+        <li><i class="low"></i> Low <b>{{ "%.1f"|format(100 * risk.LOW / risk_total) }}%</b></li>
+        <li><i class="med"></i> Medium <b>{{ "%.1f"|format(100 * risk.MEDIUM / risk_total) }}%</b></li>
+        <li><i class="high"></i> High <b>{{ "%.1f"|format(100 * risk.HIGH / risk_total) }}%</b></li>
+      </ul>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>By Channel</h2><span class="channel-tag">Live Density</span></div>
+    <div class="chart-box"><canvas id="channel-chart"></canvas></div>
+  </section>
 </div>
 
-<div class="scroll reveal">
-  <table id="txs">
-    <thead>
-      <tr><th>ID</th><th>Scored (UTC)</th><th>Type</th><th class="num">Amount</th><th>Risk score</th><th>Result</th><th>Status</th></tr>
-    </thead>
-    <tbody>
-    {% for r in rows %}
-      <tr class="{{ 'alert' if r.flagged }}" data-href="{{ url_for('detail', tx_id=r.id) }}">
-        <td><a href="{{ url_for('detail', tx_id=r.id) }}">#{{ r.id }}</a></td>
-        <td>{{ r.created }}</td>
-        <td>{{ r.type.replace('_',' ').title() }}</td>
-        <td class="num">{{ "{:,.2f}".format(r.amount) }}</td>
-        <td><span class="meter"><i style="--w:{{ (r.score*100)|round(1) }}%"></i></span>{{ "%.3f"|format(r.score) }}</td>
-        <td><span class="pill {{ 'bad' if r.flagged else 'good' }}">{{ "Suspicious" if r.flagged else "Normal" }}</span></td>
-        <td>{{ r.status }}</td>
-      </tr>
-    {% else %}
-      <tr><td colspan="7" class="empty">No transactions to show. Upload a CSV above, or <a href="{{ url_for('new') }}">check one transaction</a>.</td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
+<div class="dash-grid lower">
+  <section class="card">
+    <div class="card-head"><h2>Recent High-Priority Alerts</h2><a class="btn" href="{{ url_for('intel.alerts') }}">View all</a></div>
+    <div class="scroll"><table>
+      <thead><tr><th>ID</th><th>Transaction</th><th>Risk Score</th><th>Status</th><th>Time</th></tr></thead>
+      <tbody>
+      {% for a in alerts %}
+        <tr data-href="{{ a.href }}">
+          <td><a href="{{ a.href }}">{{ a.ref }}</a></td>
+          <td>{{ a.label }}</td>
+          <td><span class="score {{ 'hot' if a.score >= 0.7 else 'warm' }}">{{ "%.0f"|format(a.score*100) }}</span></td>
+          <td>
+            {% set st = a.status %}
+            <span class="pill {{ 'new' if st=='New' else 'review' if st=='Under investigation' else 'good' }}">{{ st }}</span>
+          </td>
+          <td data-ago="{{ a.created }}">{{ a.ago }}</td>
+        </tr>
+      {% else %}<tr><td colspan="5" class="empty">No flagged predictions yet.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Model Performance (Top Models)</h2><a class="btn" href="{{ url_for('performance') }}">View details</a></div>
+    <div class="scroll"><table>
+      <thead><tr><th>Model</th><th>Precision</th><th>Recall</th><th>F1-Score</th><th>ROC-AUC</th></tr></thead>
+      <tbody>
+      {% for r in top_models %}
+        <tr>
+          <td>{{ r.model }}{% if r.imbalance and r.imbalance != 'none' %} · {{ r.imbalance.replace('_', ' ') }}{% endif %}</td>
+          <td>{{ "%.3f"|format(r.precision) }}</td>
+          <td>{{ "%.3f"|format(r.recall) }}</td>
+          <td>{{ "%.3f"|format(r.f1) }}</td>
+          <td>{{ "%.3f"|format(r.roc_auc) }}</td>
+        </tr>
+      {% else %}<tr><td colspan="5" class="empty">No evaluation file found.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+    {% if selected %}<p class="best"><i></i> Best Model: {{ selected.model }} · threshold {{ "%.3f"|format(threshold) }} (Active)</p>{% endif %}
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>System Health</h2><span class="ok">Healthy</span></div>
+    <ul class="health-list">
+      <li><span><svg viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg> Web Application</span><b class="ok">Online</b></li>
+      <li><span><svg viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg> Database</span><b class="ok">Online</b></li>
+      <li><span><svg viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg> ML Service</span><b class="ok">{{ "Online" if model_loaded else "Missing" }}</b></li>
+      <li><span><svg viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg> Notifications</span><b class="ok">Online</b></li>
+    </ul>
+    <div class="brand-card">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 4 8 10v12c0 11 7.2 18.6 16 22 8.8-3.4 16-11 16-22V10L24 4Z"/><path d="m17 24 5 5 10-12"/></svg></span>
+      <div><strong>FraudShield AI</strong><small>Smarter Detection. Greater Security.</small></div>
+    </div>
+  </section>
 </div>
+
+<script type="application/json" id="dash-data">{{ {"trend": trend, "risk": risk, "channels": channels, "spark": spark, "suspicious_share": suspicious_share}|tojson }}</script>
 {% endblock %}

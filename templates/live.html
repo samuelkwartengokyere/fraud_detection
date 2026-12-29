@@ -1,0 +1,63 @@
+{% extends "page.html" %}
+{% set title = "Live Monitoring" %}
+{% set subtitle = "Latest scored transactions from this demonstration database. New scores appear here as they are stored." %}
+{% block eyebrow %}Overview{% endblock %}
+{% block actions %}<span class="live-pill"><i></i> Live feed</span>{% endblock %}
+{% block content %}
+<section class="kpi-grid compact-kpis">
+  <article class="kpi-card tone-blue"><div class="kpi-top"><span class="kpi-ico blue"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span>Transactions analysed</div><b data-live="tx_total">{{ "{:,}".format(stats.tx.total) }}</b></article>
+  <article class="kpi-card tone-red"><div class="kpi-top"><span class="kpi-ico red"><svg viewBox="0 0 24 24"><path d="M12 4 3 19h18L12 4Z"/><path d="M12 10v4M12 16h.01"/></svg></span>Suspicious</div><b data-live="tx_suspicious">{{ "{:,}".format(stats.tx.suspicious) }}</b></article>
+  <article class="kpi-card tone-amber"><div class="kpi-top"><span class="kpi-ico amber"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v5l3 2"/></svg></span>Pending alerts</div><b data-live="pending">{{ "{:,}".format(stats.tx.pending + stats.checks.pending) }}</b></article>
+  <article class="kpi-card tone-purple"><div class="kpi-top"><span class="kpi-ico purple"><svg viewBox="0 0 24 24"><path d="M4 7h16v12H4z"/><path d="M8 7V5h8v2"/></svg></span>Open cases</div><b data-live="cases_open">{{ "{:,}".format(stats.cases_open) }}</b></article>
+</section>
+<section class="card">
+  <div class="card-head"><h2>Recent risk scores</h2><span class="muted">Latest stored predictions, oldest to newest</span></div>
+  <div class="chart-box"><canvas id="score-chart"></canvas></div>
+</section>
+<div class="split">
+  <section class="card">
+    <div class="card-head"><h2>Prediction stream</h2><span class="muted">Updates when a new score is stored</span></div>
+    <div class="scroll"><table>
+      <thead><tr><th>ID</th><th>Time</th><th>Type</th><th>Amount</th><th>Score</th><th>Latency</th></tr></thead>
+      <tbody id="live-body">
+      {% for r in latest %}
+        <tr class="{{ 'alert' if r.flagged }}" data-href="{{ url_for('detail', tx_id=r.id) }}">
+          <td><a href="{{ url_for('detail', tx_id=r.id) }}">#{{ r.id }}</a></td>
+          <td>{{ r.created }}</td><td>{{ r.type }}</td><td>{{ "{:,.2f}".format(r.amount) }}</td>
+          <td>{{ "%.3f"|format(r.score) }}</td><td>{{ "%.1f"|format(r.ms) }} ms</td>
+        </tr>
+      {% else %}<tr><td colspan="6" class="empty">No predictions yet.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Open alerts</h2><a class="btn" href="{{ url_for('intel.alerts') }}">View all</a></div>
+    <div id="live-alerts">
+    {% for e in events %}
+      <a class="stream-item" href="{{ e.href }}"><b>{{ e.ref }}</b><span>{{ e.label }} · {{ "%.0f"|format(e.score*100) }}</span></a>
+    {% else %}<p class="empty">No alerts in the current records.</p>{% endfor %}
+    </div>
+  </section>
+</div>
+<script type="application/json" id="monitor-data">{{ latest|map(attribute='score')|list|tojson }}</script>
+<script>
+  const body = document.getElementById("live-body");
+  if (window.EventSource && body) {
+    const es = new EventSource("{{ url_for('intel.live_feed') }}");
+    es.onmessage = (ev) => {
+      const r = JSON.parse(ev.data);
+      if (body.querySelector(`a[href="/tx/${r.id}"]`)) return;
+      const tr = document.createElement("tr");
+      if (r.flagged) tr.className = "alert";
+      tr.dataset.href = `/tx/${r.id}`;
+      tr.innerHTML = `<td><a href="/tx/${r.id}">#${r.id}</a></td><td>${r.created}</td><td>${r.type}</td><td>${Number(r.amount).toLocaleString(undefined,{minimumFractionDigits:2})}</td><td>${Number(r.score).toFixed(3)}</td><td>${Number(r.ms).toFixed(1)} ms</td>`;
+      tr.addEventListener("click", () => (location.href = tr.dataset.href));
+      body.prepend(tr);
+      tr.querySelectorAll("td").forEach((td, i) => {
+        const label = ["ID", "Time", "Type", "Amount", "Score", "Latency"][i];
+        if (label) td.dataset.label = label;
+      });
+    };
+  }
+</script>
+{% endblock %}

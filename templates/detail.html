@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Transaction #{{ tx.id }} · FraudShield AI{% endblock %}
 {% block body %}
-<p class="crumb reveal"><a href="{{ url_for('index') }}">← Back to dashboard</a></p>
+<p class="crumb reveal"><a class="btn" href="{{ url_for('index') }}">Back to dashboard</a></p>
 <section class="verdict {{ 'bad' if tx.flagged else 'good' }} reveal">
   <div class="gauge" style="--score:{{ tx.score }};--limit:{{ threshold }}">
     <svg viewBox="0 0 200 112" role="img" aria-label="Risk score {{ '%.3f'|format(tx.score) }}">

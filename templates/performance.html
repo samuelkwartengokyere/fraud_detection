@@ -1,40 +1,36 @@
-{% extends "base.html" %}
-{% block title %}Model performance · FraudShield AI{% endblock %}
-{% block body %}
-<div class="page-head reveal">
-  <p class="eyebrow">Research evaluation</p>
-  <h1>Model performance</h1>
-  {% if m %}
-  <p>Measured on the latest time period, which the models never trained on. Data file: <b>{{ m.data_file }}</b>. In use: <b>{{ m.selected.model }}</b>, imbalance method {{ m.selected.imbalance }}, {{ m.selected.features }} features.</p>
-  {% endif %}
-</div>
-
+{% extends "page.html" %}
+{% set title = "Model Performance" %}
+{% set subtitle = "Measured on the latest time period, which the models never trained on." %}
+{% block eyebrow %}Model intelligence{% endblock %}
+{% block content %}
 {% if m %}
-<section class="kpi-grid">
-  <article class="kpi reveal"><span>Precision</span><b>{{ "%.3f"|format(m.selected.precision) }}</b></article>
-  <article class="kpi reveal"><span>Recall</span><b>{{ "%.3f"|format(m.selected.recall) }}</b></article>
-  <article class="kpi reveal"><span>F1</span><b>{{ "%.3f"|format(m.selected.f1) }}</b></article>
-  <article class="kpi reveal"><span>PR-AUC</span><b>{{ "%.3f"|format(m.selected.pr_auc) }}</b></article>
-  <article class="kpi reveal"><span>ROC-AUC</span><b>{{ "%.3f"|format(m.selected.roc_auc) }}</b></article>
-  <article class="kpi hot reveal"><span>Missed fraud rate</span><b>{{ "%.3f"|format(m.selected.false_negative_rate) }}</b></article>
+<p class="muted">Data file: <b>{{ m.data_file }}</b>. In use: <b>{{ m.selected.model }}</b>, imbalance method {{ m.selected.imbalance }}, {{ m.selected.features }} features.</p>
+<section class="kpi-grid compact-kpis">
+  <article class="kpi-card tone-blue"><div class="kpi-top"><span class="kpi-ico blue"><svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16"/></svg></span>Precision</div><b>{{ "%.3f"|format(m.selected.precision) }}</b></article>
+  <article class="kpi-card tone-green"><div class="kpi-top"><span class="kpi-ico green"><svg viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg></span>Recall</div><b>{{ "%.3f"|format(m.selected.recall) }}</b></article>
+  <article class="kpi-card tone-amber"><div class="kpi-top"><span class="kpi-ico amber"><svg viewBox="0 0 24 24"><path d="M4 12h16"/></svg></span>F1</div><b>{{ "%.3f"|format(m.selected.f1) }}</b></article>
+  <article class="kpi-card tone-purple"><div class="kpi-top"><span class="kpi-ico purple"><svg viewBox="0 0 24 24"><path d="M4 19V9M12 19V5M20 19v-7"/></svg></span>PR-AUC</div><b>{{ "%.3f"|format(m.selected.pr_auc) }}</b></article>
+  <article class="kpi-card tone-sky"><div class="kpi-top"><span class="kpi-ico blue"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg></span>ROC-AUC</div><b>{{ "%.3f"|format(m.selected.roc_auc) }}</b></article>
+  <article class="kpi-card tone-red"><div class="kpi-top"><span class="kpi-ico red"><svg viewBox="0 0 24 24"><path d="M12 4 3 19h18L12 4Z"/></svg></span>Missed fraud rate</div><b>{{ "%.3f"|format(m.selected.false_negative_rate) }}</b></article>
 </section>
-
-<div class="filters reveal">
-  <label>Features
-    <select id="f-set">{% for f in ['pretransaction','strict','all'] %}<option {{ 'selected' if f == m.selected.features }}>{{ f }}</option>{% endfor %}</select>
-  </label>
-  <label>Measure
-    <select id="f-metric">
-      <option value="pr_auc">PR-AUC</option>
-      <option value="precision">Precision</option>
-      <option value="recall">Recall</option>
-      <option value="f1">F1</option>
-    </select>
-  </label>
-</div>
-<div class="panel reveal" id="chart" aria-live="polite"></div>
+<section class="card">
+  <div class="filters">
+    <label>Features
+      <select id="f-set">{% for f in ['pretransaction','strict','all'] %}<option {{ 'selected' if f == m.selected.features }}>{{ f }}</option>{% endfor %}</select>
+    </label>
+    <label>Measure
+      <select id="f-metric">
+        <option value="pr_auc">PR-AUC</option>
+        <option value="precision">Precision</option>
+        <option value="recall">Recall</option>
+        <option value="f1">F1</option>
+      </select>
+    </label>
+  </div>
+  <div id="chart" aria-live="polite"></div>
+</section>
 <script type="application/json" id="results">{{ m.results|tojson }}</script>
-<div class="scroll reveal">
+<section class="card"><div class="scroll">
   <table>
     <thead><tr><th>Features</th><th>Model</th><th>Imbalance</th><th>Precision</th><th>Recall</th><th>F1</th><th>PR-AUC</th><th>Missed fraud rate</th></tr></thead>
     <tbody>
@@ -48,24 +44,26 @@
     {% endfor %}
     </tbody>
   </table>
-</div>
+</div></section>
 {% else %}
-<p class="panel empty">No results yet. Run train.py, then refresh this page.</p>
+<p class="card empty">No results yet. Run train.py, then refresh this page.</p>
 {% endif %}
 
 {% if x %}
-<h2 class="reveal">Explanation quality</h2>
-<p class="muted reveal">These figures come from evaluate_explanations.py. They are stored measurements, not live estimates.</p>
-<section class="kpi-grid">
-  <article class="kpi reveal"><span>SHAP fidelity drop</span><b>{{ "%.3f"|format(x.SHAP.fidelity_drop) }}</b></article>
-  <article class="kpi reveal"><span>SHAP stability</span><b>{{ "%.3f"|format(x.SHAP.stability) }}</b></article>
-  <article class="kpi reveal"><span>SHAP seconds</span><b>{{ "%.3f"|format(x.SHAP.seconds) }}</b></article>
-  <article class="kpi reveal"><span>LIME fidelity drop</span><b>{{ "%.3f"|format(x.LIME.fidelity_drop) }}</b></article>
-  <article class="kpi reveal"><span>LIME stability</span><b>{{ "%.3f"|format(x.LIME.stability) }}</b></article>
-  <article class="kpi reveal"><span>LIME seconds</span><b>{{ "%.3f"|format(x.LIME.seconds) }}</b></article>
-  <article class="kpi reveal"><span>SHAP / LIME agreement</span><b>{{ "%.3f"|format(x.shap_lime_agreement) }}</b></article>
-  <article class="kpi reveal"><span>Cases evaluated</span><b>{{ x.cases }}</b></article>
+<section class="card">
+  <div class="card-head"><h2>Explanation quality</h2></div>
+  <p class="muted">These figures come from evaluate_explanations.py. They are stored measurements, not live estimates.</p>
+  <section class="kpi-grid compact-kpis">
+    <article class="kpi-card tone-blue"><div class="kpi-top">SHAP fidelity drop</div><b>{{ "%.3f"|format(x.SHAP.fidelity_drop) }}</b></article>
+    <article class="kpi-card tone-green"><div class="kpi-top">SHAP stability</div><b>{{ "%.3f"|format(x.SHAP.stability) }}</b></article>
+    <article class="kpi-card tone-sky"><div class="kpi-top">SHAP seconds</div><b>{{ "%.3f"|format(x.SHAP.seconds) }}</b></article>
+    <article class="kpi-card tone-amber"><div class="kpi-top">LIME fidelity drop</div><b>{{ "%.3f"|format(x.LIME.fidelity_drop) }}</b></article>
+    <article class="kpi-card tone-purple"><div class="kpi-top">LIME stability</div><b>{{ "%.3f"|format(x.LIME.stability) }}</b></article>
+    <article class="kpi-card tone-teal"><div class="kpi-top">LIME seconds</div><b>{{ "%.3f"|format(x.LIME.seconds) }}</b></article>
+    <article class="kpi-card tone-red"><div class="kpi-top">SHAP / LIME agreement</div><b>{{ "%.3f"|format(x.shap_lime_agreement) }}</b></article>
+    <article class="kpi-card tone-blue"><div class="kpi-top">Cases evaluated</div><b>{{ x.cases }}</b></article>
+  </section>
+  <p class="muted">{{ x.note }}</p>
 </section>
-<p class="muted">{{ x.note }}</p>
 {% endif %}
 {% endblock %}

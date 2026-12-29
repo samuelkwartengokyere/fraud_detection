@@ -1,0 +1,11 @@
+{% extends "page.html" %}
+{% set title = "Notifications" %}
+{% set subtitle = "In-app notices created from scoring and case activity." %}
+{% block eyebrow %}Overview{% endblock %}
+{% block content %}
+<section class="card">
+{% for r in rows %}
+  <a class="stream-item" href="{{ r.href }}"><b>{{ r.title }}</b><span>{{ r.body }} · {{ r.created }}</span></a>
+{% else %}<p class="empty">No notifications yet.</p>{% endfor %}
+</section>
+{% endblock %}

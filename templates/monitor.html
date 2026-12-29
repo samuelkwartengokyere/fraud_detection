@@ -1,0 +1,33 @@
+{% extends "page.html" %}
+{% set title = "Model Monitoring" %}
+{% set subtitle = "Live prediction volume and latency from stored mobile money scores. The active model is " ~ model ~ "." %}
+{% block eyebrow %}Model intelligence{% endblock %}
+{% block actions %}<span class="live-pill"><i></i> Live scores</span>{% endblock %}
+{% block content %}
+<section class="kpi-grid compact-kpis">
+  <article class="kpi-card tone-blue"><div class="kpi-top">Predictions stored</div><b data-live="tx_total">{{ stats.n }}</b></article>
+  <article class="kpi-card tone-sky"><div class="kpi-top">Average latency</div><b><span data-live-ms>{{ "%.0f"|format(stats.ms) }}</span><small> ms</small></b></article>
+  <article class="kpi-card tone-amber"><div class="kpi-top">Average score</div><b>{{ "%.3f"|format(stats.avg_score) }}</b></article>
+  <article class="kpi-card tone-red"><div class="kpi-top">Flagged</div><b data-live="tx_suspicious">{{ stats.flagged }}</b></article>
+  <article class="kpi-card tone-purple"><div class="kpi-top">Alert threshold</div><b>{{ "%.3f"|format(threshold) }}</b></article>
+</section>
+<div class="split">
+  <section class="card">
+    <div class="card-head"><h2>Recent scores</h2><span class="muted">Oldest to newest in this window</span></div>
+    <div class="chart-box"><canvas id="score-chart"></canvas></div>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Recent latency</h2><span class="muted">Milliseconds from stored scores</span></div>
+    <div class="chart-box"><canvas id="latency-chart"></canvas></div>
+  </section>
+</div>
+<section class="card"><div class="scroll"><table>
+  <thead><tr><th>Time</th><th>Score</th><th>Latency</th></tr></thead>
+  <tbody>
+  {% for r in recent %}
+    <tr><td>{{ r.created }}</td><td>{{ "%.3f"|format(r.score) }}</td><td>{{ "%.1f"|format(r.ms) }} ms</td></tr>
+  {% else %}<tr><td colspan="3" class="empty">No predictions to monitor yet.</td></tr>{% endfor %}
+  </tbody>
+</table></div></section>
+<script type="application/json" id="monitor-data">{{ series|tojson }}</script>
+{% endblock %}

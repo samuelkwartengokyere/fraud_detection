@@ -1,0 +1,37 @@
+{% extends "page.html" %}
+{% set title = "Evidence Management" %}
+{% set subtitle = "Attach a file or note to a case. Analyst review notes already stored on predictions are listed below." %}
+{% block eyebrow %}Investigations{% endblock %}
+{% block content %}
+<form method="post" enctype="multipart/form-data" class="card stack">
+  <input type="hidden" name="csrf" value="{{ session.csrf }}">
+  <label>Case
+    <select name="case_id" required>
+      <option value="">Choose a case</option>
+      {% for c in cases %}<option value="{{ c.id }}">{{ c.ref }} · {{ c.title }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>File <input type="file" name="file"></label>
+  <label>Note <textarea name="note" rows="3"></textarea></label>
+  <button class="primary" type="submit">Save evidence</button>
+</form>
+<section class="card"><div class="scroll"><table>
+  <thead><tr><th>Time</th><th>Case</th><th>File</th><th>Note</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr><td>{{ r.created }}</td><td>{{ r.ref }}</td><td>{{ r.filename or "—" }}</td><td>{{ r.note }}</td></tr>
+  {% else %}<tr><td colspan="4" class="empty">No evidence uploaded yet.</td></tr>{% endfor %}
+  </tbody>
+</table></div></section>
+<section class="card">
+  <div class="card-head"><h2>Review notes already stored</h2></div>
+  <div class="scroll"><table>
+    <thead><tr><th>Source</th><th>ID</th><th>Status</th><th>Note</th></tr></thead>
+    <tbody>
+    {% for n in notes %}
+      <tr><td>{{ n.source }}</td><td>{{ n.id }}</td><td>{{ n.status }}</td><td>{{ n.note }}</td></tr>
+    {% else %}<tr><td colspan="4" class="empty">No review notes yet.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endblock %}

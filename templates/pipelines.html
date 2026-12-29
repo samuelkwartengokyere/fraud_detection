@@ -1,0 +1,18 @@
+{% extends "page.html" %}
+{% set title = "Data Pipelines" %}
+{% set subtitle = "History of CSV files scored by the mobile money model." %}
+{% block eyebrow %}Data management{% endblock %}
+{% block content %}
+<section class="kpi-grid compact-kpis">
+  <article class="kpi-card tone-blue"><div class="kpi-top"><span class="kpi-ico blue"><svg viewBox="0 0 24 24"><path d="M4 7h10v4H4zM10 13h10v4H10z"/></svg></span>CSV imports recorded</div><b>{{ rows|length }}</b></article>
+<p><a class="btn primary" href="{{ url_for('intel.mobile_money') }}">Upload a CSV from Mobile Money</a></p>
+</section>
+<section class="card"><div class="scroll"><table>
+  <thead><tr><th>Time</th><th>File</th><th>Rows</th><th>Flagged</th><th>Source</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr><td>{{ r.created }}</td><td>{{ r.filename }}</td><td>{{ r.rows }}</td><td>{{ r.flagged }}</td><td>{{ r.source }}</td></tr>
+  {% else %}<tr><td colspan="5" class="empty">No CSV imports recorded yet. Upload a file from Mobile Money.</td></tr>{% endfor %}
+  </tbody>
+</table></div></section>
+{% endblock %}

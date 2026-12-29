@@ -1,0 +1,33 @@
+{% extends "page.html" %}
+{% set title = "Case Management" %}
+{% set subtitle = "Each flagged prediction opens a case with a stable reference. Scores remain assessments until an analyst records an outcome." %}
+{% block eyebrow %}Investigations{% endblock %}
+{% block content %}
+<section class="kpi-grid compact-kpis">
+  <article class="kpi-card tone-blue"><div class="kpi-top"><span class="kpi-ico blue"><svg viewBox="0 0 24 24"><path d="M4 7h16v12H4z"/><path d="M8 7V5h8v2"/></svg></span>All cases</div><b>{{ total }}</b></article>
+  <article class="kpi-card tone-amber"><div class="kpi-top"><span class="kpi-ico amber"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v5l3 2"/></svg></span>Open</div><b>{{ counts.OPEN }}</b></article>
+  <article class="kpi-card tone-purple"><div class="kpi-top"><span class="kpi-ico purple"><svg viewBox="0 0 24 24"><path d="M4 12h4l2-6 4 12 2-6h4"/></svg></span>In progress</div><b>{{ counts.IN_PROGRESS }}</b></article>
+  <article class="kpi-card tone-green"><div class="kpi-top"><span class="kpi-ico green"><svg viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg></span>Resolved</div><b>{{ counts.RESOLVED + counts.CLOSED }}</b></article>
+</section>
+{% if status_bars %}
+<section class="card">
+  <div class="card-head"><h2>Cases by status</h2><span class="muted">Current investigation queue</span></div>
+  <div class="chart-box"><canvas id="bars-chart"></canvas></div>
+</section>
+<script type="application/json" id="bars-data">{{ status_bars|tojson }}</script>
+{% endif %}
+<section class="card"><div class="scroll"><table>
+  <thead><tr><th>Reference</th><th>Title</th><th>Priority</th><th>Status</th><th>Assignee</th><th>Updated</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr data-href="{{ url_for('intel.case_detail', case_id=r.id) }}">
+      <td><a href="{{ url_for('intel.case_detail', case_id=r.id) }}">{{ r.ref }}</a></td>
+      <td>{{ r.title }}</td>
+      <td><span class="pill {{ 'new' if r.priority=='HIGH' else 'review' }}">{{ r.priority }}</span></td>
+      <td><span class="pill {{ 'good' if r.status in ('RESOLVED','CLOSED') else 'review' if r.status=='IN_PROGRESS' else 'new' }}">{{ r.status }}</span></td>
+      <td>{{ r.assignee }}</td><td>{{ r.updated }}</td>
+    </tr>
+  {% else %}<tr><td colspan="6" class="empty">No cases yet. Flag a transaction to open one.</td></tr>{% endfor %}
+  </tbody>
+</table></div></section>
+{% endblock %}

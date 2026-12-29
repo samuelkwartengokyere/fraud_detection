@@ -1,0 +1,21 @@
+{% extends "page.html" %}
+{% set title = "SHAP Analysis" %}
+{% set subtitle = "Mean absolute SHAP values computed on a sample of the model's stored background rows for " ~ model ~ "." %}
+{% block eyebrow %}Explainable AI{% endblock %}
+{% block content %}
+{% if rows %}
+<section class="kpi-grid compact-kpis">
+  <article class="kpi-card tone-blue"><div class="kpi-top"><span class="kpi-ico blue"><svg viewBox="0 0 24 24"><path d="M4 19h16M7 16V8M12 16V5M17 16v-6"/></svg></span>Features ranked</div><b>{{ rows|length }}</b></article>
+  <article class="kpi-card tone-purple"><div class="kpi-top"><span class="kpi-ico purple"><svg viewBox="0 0 24 24"><path d="M5 19V9M12 19V5M19 19v-7"/></svg></span>Strongest feature</div><b style="font-size:16px">{{ rows[0].label }}</b></article>
+  <article class="kpi-card tone-amber"><div class="kpi-top"><span class="kpi-ico amber"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg></span>Top mean |SHAP|</div><b>{{ "%.4f"|format(rows[0].importance) }}</b></article>
+</section>
+{% endif %}
+<section class="card">
+  <div class="card-head"><h2>Global feature importance</h2><span class="muted">Higher bars moved the model more on the background sample</span></div>
+  {% for r in rows %}
+    <div class="bar-row"><span>{{ r.label }}</span><div class="axis"><i style="width:{{ 100 * r.importance / (rows[0].importance or 1) }}%"></i></div><b>{{ "%.4f"|format(r.importance) }}</b></div>
+  {% else %}
+    <p class="empty">SHAP is not available for the active model, or the library is not installed.</p>
+  {% endfor %}
+</section>
+{% endblock %}

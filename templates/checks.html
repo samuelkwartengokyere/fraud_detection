@@ -1,14 +1,18 @@
-{% extends "base.html" %}
-{% block title %}Other frauds · FraudShield AI{% endblock %}
-{% block body %}
-<div class="page-head reveal">
-  <p class="eyebrow">Additional detectors</p>
-  <h1>Other fraud checks</h1>
-  <p>Pick what you want to examine. Mobile money transfers stay on the dashboard.</p>
-</div>
+{% extends "page.html" %}
+{% set title = "Other Fraud Checks" %}
+{% set subtitle = "Card, account, SMS and SIM-swap detectors. Mobile money transfers stay on the dashboard." %}
+{% block eyebrow %}Fraud detection{% endblock %}
+{% block content %}
+<section class="kpi-grid compact-kpis">
+  <article class="kpi-card tone-blue"><div class="kpi-top">Checks stored</div><b>{{ counts.total }}</b></article>
+  <article class="kpi-card tone-red"><div class="kpi-top">Flagged checks</div><b>{{ counts.flagged }}</b></article>
+  <article class="kpi-card tone-amber"><div class="kpi-top">Pending review</div><b>{{ counts.pending }}</b></article>
+  <article class="kpi-card tone-green"><div class="kpi-top">Detectors ready</div><b>{{ ready|length }}</b></article>
+</section>
 <div class="kinds">
   {% for k, name in titles.items() %}
-  <a class="kind reveal" style="--d:{{ loop.index0 * 0.07 }}s" href="{{ url_for('checks.new', kind=k) }}">
+  <a class="kind" href="{{ url_for('checks.new', kind=k) }}">
+    <span class="kind-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/></svg></span>
     <b>{{ name }}</b>
     <span>
       {% if k == 'sim' %}Rule-based, ready to use
@@ -20,42 +24,48 @@
 </div>
 
 {% for k, m in metrics.items() %}
-<h2 class="reveal">{{ titles[k] }} results</h2>
-<p class="muted">Data file: {{ m.data_file }}</p>
-<div class="scroll reveal">
-  <table>
-    <tr><th>Model</th><th>Precision</th><th>Recall</th><th>F1</th><th>PR-AUC</th></tr>
-    {% for r in m.results %}
-    <tr>
-      <td>{{ r.model }}</td>
-      <td>{{ "%.3f"|format(r.precision) }}</td>
-      <td>{{ "%.3f"|format(r.recall) }}</td>
-      <td>{{ "%.3f"|format(r.f1) }}</td>
-      <td>{{ "%.3f"|format(r.pr_auc) }}</td>
-    </tr>
-    {% endfor %}
-  </table>
-</div>
+<section class="card">
+  <div class="card-head"><h2>{{ titles[k] }} results</h2></div>
+  <p class="muted">Data file: {{ m.data_file }}</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Model</th><th>Precision</th><th>Recall</th><th>F1</th><th>PR-AUC</th></tr></thead>
+      <tbody>
+      {% for r in m.results %}
+      <tr>
+        <td>{{ r.model }}</td>
+        <td>{{ "%.3f"|format(r.precision) }}</td>
+        <td>{{ "%.3f"|format(r.recall) }}</td>
+        <td>{{ "%.3f"|format(r.f1) }}</td>
+        <td>{{ "%.3f"|format(r.pr_auc) }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
 {% endfor %}
 
-<h2 class="reveal">Recent checks</h2>
-<div class="scroll reveal">
-  <table>
-    <thead><tr><th>ID</th><th>Time (UTC)</th><th>Check</th><th>Risk score</th><th>Result</th><th>Status</th></tr></thead>
-    <tbody>
-    {% for r in rows %}
-      <tr class="{{ 'alert' if r.flagged }}" data-href="{{ url_for('checks.detail', check_id=r.id) }}">
-        <td><a href="{{ url_for('checks.detail', check_id=r.id) }}">#{{ r.id }}</a></td>
-        <td>{{ r.created }}</td>
-        <td>{{ titles[r.kind] }}</td>
-        <td>{{ "%.3f"|format(r.score) }}</td>
-        <td><span class="pill {{ 'bad' if r.flagged else 'good' }}">{{ "Suspicious" if r.flagged else "Normal" }}</span></td>
-        <td>{{ r.status }}</td>
-      </tr>
-    {% else %}
-      <tr><td colspan="6" class="empty">No checks yet. Choose one above.</td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
-</div>
+<section class="card">
+  <div class="card-head"><h2>Recent checks</h2></div>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>ID</th><th>Time (UTC)</th><th>Check</th><th>Risk score</th><th>Result</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        <tr class="{{ 'alert' if r.flagged }}" data-href="{{ url_for('checks.detail', check_id=r.id) }}">
+          <td><a href="{{ url_for('checks.detail', check_id=r.id) }}">#{{ r.id }}</a></td>
+          <td>{{ r.created }}</td>
+          <td>{{ titles[r.kind] }}</td>
+          <td>{{ "%.3f"|format(r.score) }}</td>
+          <td><span class="pill {{ 'bad' if r.flagged else 'good' }}">{{ "Suspicious" if r.flagged else "Normal" }}</span></td>
+          <td>{{ r.status }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="empty">No checks yet. Choose one above.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
 {% endblock %}

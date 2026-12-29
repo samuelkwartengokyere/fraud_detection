@@ -1,0 +1,15 @@
+{% extends "page.html" %}
+{% set title = "Roles and Permissions" %}
+{% set subtitle = "The current session has analyst access to scoring, review and reports." %}
+{% block eyebrow %}Administration{% endblock %}
+{% block content %}
+<section class="card"><div class="scroll"><table>
+  <thead><tr><th>Role</th><th>Current status</th></tr></thead>
+  <tbody>
+    <tr><td>Analyst</td><td>Active for the signed-in demonstration session</td></tr>
+    <tr><td>Fraud manager</td><td>Not yet separated from the analyst session</td></tr>
+    <tr><td>Auditor</td><td>Audit trail is readable by the signed-in session</td></tr>
+    <tr><td>Read-only user</td><td>Not yet implemented</td></tr>
+  </tbody>
+</table></div></section>
+{% endblock %}

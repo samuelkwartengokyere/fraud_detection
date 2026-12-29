@@ -1,0 +1,40 @@
+{% extends "page.html" %}
+{% set title = case.ref %}
+{% set subtitle = case.title %}
+{% block eyebrow %}Investigation{% endblock %}
+{% block content %}
+<div class="split">
+  <section class="card">
+    <h2>Case record</h2>
+    <dl class="facts">
+      <div><dt>Status</dt><dd>{{ case.status }}</dd></div>
+      <div><dt>Priority</dt><dd>{{ case.priority }}</dd></div>
+      <div><dt>Assignee</dt><dd>{{ case.assignee }}</dd></div>
+      <div><dt>Source</dt><dd>{{ case.source }} #{{ case.source_id }}</dd></div>
+    </dl>
+    {% if source %}
+      <p><a class="btn" href="{{ url_for('detail', tx_id=source.id) if case.source=='tx' else url_for('checks.detail', check_id=source.id) }}">Open the original prediction</a></p>
+    {% endif %}
+    <form method="post" class="stack">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      <label>Status
+        <select name="status">{% for s in statuses %}<option {{ 'selected' if s==case.status }}>{{ s }}</option>{% endfor %}</select>
+      </label>
+      <label>Assignee <input name="assignee" value="{{ case.assignee }}"></label>
+      <label>Note <textarea name="note" rows="3"></textarea></label>
+      <button class="primary" type="submit">Save case</button>
+    </form>
+  </section>
+  <section class="card">
+    <h2>Timeline</h2>
+    {% for n in notes %}
+      <article class="note"><b>{{ n.actor }}</b> · {{ n.created }}<p>{{ n.body }}</p></article>
+    {% else %}<p class="empty">No notes yet.</p>{% endfor %}
+    <h2>Evidence</h2>
+    {% for e in evidence %}
+      <article class="note"><b>{{ e.filename or "Note" }}</b> · {{ e.created }}<p>{{ e.note }}</p></article>
+    {% else %}<p class="empty">No evidence files attached.</p>{% endfor %}
+    <p><a class="btn" href="{{ url_for('intel.evidence') }}">Add evidence</a></p>
+  </section>
+</div>
+{% endblock %}

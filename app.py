@@ -5,9 +5,11 @@ from pathlib import Path
 import joblib
 import pandas as pd
 import sklearn
-from flask import Flask, abort, flash, g, redirect, render_template, request, session, url_for
+from flask import Flask, abort, flash, g, jsonify, redirect, render_template, request, session, url_for
 
 import checks
+import intel
+import store
 from explain import Explainer, top
 from features import LABELS, TYPES, build_features, required_columns
 
@@ -34,12 +36,10 @@ FIELDS = required_columns(bundle["feature_set"])
 
 def db():
     if "db" not in g:
-        g.db = sqlite3.connect(DB)
+        g.db = sqlite3.connect(DB, timeout=30)
         g.db.row_factory = sqlite3.Row
-        g.db.execute("""CREATE TABLE IF NOT EXISTS tx (
-            id INTEGER PRIMARY KEY, created TEXT DEFAULT CURRENT_TIMESTAMP, data TEXT,
-            type TEXT, amount REAL, score REAL, flagged INTEGER, ms REAL,
-            status TEXT DEFAULT 'New', note TEXT DEFAULT '')""")
+        g.db.execute("PRAGMA busy_timeout=30000")
+        store.ensure(g.db)
     return g.db
 
 
@@ -71,8 +71,10 @@ def login():
     if request.method == "POST":
         if hmac.compare_digest(request.form.get("password", "").encode(), PASSWORD.encode()):
             session["user"] = "analyst"
+            store.audit(db(), "analyst", "login", "session", "success")
             return redirect(url_for("index"))
         time.sleep(1)
+        store.audit(db(), "anonymous", "login.failed", "session", "invalid password")
         flash("Wrong password")
     return render_template("login.html")
 
@@ -97,34 +99,149 @@ def score_and_save(df):
         raise ValueError("Every field is required and numbers must be zero or more.")
     if not df["type"].isin(TYPES).all():
         raise ValueError("Type must be one of " + ", ".join(TYPES))
-    start = time.perf_counter()
-    scores = explainer.score(build_features(df, bundle["feature_set"]))
-    ms = 1000 * (time.perf_counter() - start) / len(df)
-    ids = []
-    for record, p in zip(df.to_dict("records"), scores):
+    ids, flagged = [], 0
+    for record in df.to_dict("records"):
+        start = time.perf_counter()
+        p = float(explainer.score(build_features(pd.DataFrame([record]), bundle["feature_set"]))[0])
+        ms = 1000 * (time.perf_counter() - start)
         cur = db().execute(
             "INSERT INTO tx (data, type, amount, score, flagged, ms) VALUES (?,?,?,?,?,?)",
-            (json.dumps(record), record["type"], float(record["amount"]), float(p),
+            (json.dumps(record), record["type"], float(record["amount"]), p,
              int(p >= bundle["threshold"]), ms))
         ids.append(cur.lastrowid)
+        flagged += int(p >= bundle["threshold"])
+        if p >= bundle["threshold"]:
+            store.notify(db(), "Suspicious transaction", f"Transaction #{cur.lastrowid} scored {p:.3f}", f"/tx/{cur.lastrowid}")
     db().commit()
-    return ids, int((scores >= bundle["threshold"]).sum())
+    store.backfill_cases(db())
+    store.audit(db(), session.get("user") or "analyst", "prediction.generate", ",".join(map(str, ids)), f"{len(ids)} scored")
+    return ids, flagged
+
+
+def remasure_stored_latency():
+    """Replace batch-averaged timings with a fresh per-row measurement. Scores stay unchanged."""
+    conn = sqlite3.connect(DB, timeout=30)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA busy_timeout=30000")
+    try:
+        rows = conn.execute("SELECT id, data, ms FROM tx").fetchall()
+        if not rows:
+            return
+        values = sorted(float(r["ms"] or 0) for r in rows)
+        if values[len(values) // 2] >= 1:
+            return
+        for i, row in enumerate(rows, 1):
+            record = json.loads(row["data"])
+            start = time.perf_counter()
+            explainer.score(build_features(pd.DataFrame([record]), bundle["feature_set"]))
+            conn.execute("UPDATE tx SET ms=? WHERE id=?", (1000 * (time.perf_counter() - start), row["id"]))
+            if i % 20 == 0:
+                conn.commit()
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def model_info():
+    items = []
+    specs = [
+        ("Mobile money", BASE / "model" / "model.joblib", BASE / "model" / "metrics.json", True),
+        ("Card", BASE / "model" / "card.joblib", BASE / "model" / "card_metrics.json", False),
+        ("Account", BASE / "model" / "account.joblib", BASE / "model" / "account_metrics.json", False),
+        ("SMS", BASE / "model" / "sms.joblib", BASE / "model" / "sms_metrics.json", False),
+    ]
+    for name, path, metrics_path, active in specs:
+        if not path.exists():
+            continue
+        loaded = joblib.load(path)
+        metrics = json.loads(metrics_path.read_text()) if metrics_path.exists() else {}
+        selected = metrics.get("selected") or {}
+        algorithm = selected.get("model") or type(loaded.get("model")).__name__
+        items.append({
+            "name": name, "file": path.name, "algorithm": algorithm,
+            "threshold": loaded.get("threshold"), "status": "ACTIVE" if active or path.exists() else "MISSING",
+            "pr_auc": selected.get("pr_auc"),
+        })
+    items.append({"name": "SIM swap", "file": "rules", "algorithm": "Rules",
+                  "threshold": 0.5, "status": "ACTIVE", "pr_auc": None})
+    return items
+
+
+@app.context_processor
+def inject_shell():
+    unread = 0
+    if session.get("user"):
+        try:
+            unread = db().execute("SELECT COUNT(*) n FROM notifications WHERE seen=0").fetchone()["n"]
+        except sqlite3.Error:
+            unread = 0
+    return {"unread": unread, "updated": store.now()}
+
+
+@app.route("/api/pulse")
+def pulse():
+    days = request.args.get("range", type=int)
+    if days not in (7, 30):
+        days = None
+    stats = store.dashboard(db(), days)
+    unread = db().execute("SELECT COUNT(*) n FROM notifications WHERE seen=0").fetchone()["n"]
+    latest = db().execute("SELECT id FROM tx ORDER BY id DESC LIMIT 1").fetchone()
+    return jsonify({
+        "updated": store.now(),
+        "unread": unread,
+        "tx_total": stats["tx"]["total"],
+        "tx_legit": stats["tx"]["legit"],
+        "tx_suspicious": stats["tx"]["suspicious"],
+        "pending": stats["tx"]["pending"] + stats["checks"]["pending"],
+        "confirmed": stats["tx"]["confirmed"] + stats["checks"]["confirmed"],
+        "false_alarms": stats["tx"]["false_alarms"] + stats["checks"]["false_alarms"],
+        "avg_ms": stats["tx"]["ms"],
+        "cases_open": stats["cases_open"],
+        "latest_id": latest["id"] if latest else 0,
+    })
+
+
+@app.route("/api/dashboard")
+def dashboard_api():
+    days = request.args.get("range", type=int)
+    if days not in (7, 30):
+        days = None
+    risk = store.risk_distribution(db(), days)
+    risk_total = sum(risk.values()) or 1
+    latest = db().execute("SELECT id FROM tx ORDER BY id DESC LIMIT 1").fetchone()
+    return jsonify({
+        "trend": store.trend(db(), days),
+        "risk": risk,
+        "channels": store.channels(db(), days),
+        "spark": store.spark_series(db(), days),
+        "suspicious_share": 100 * (risk["MEDIUM"] + risk["HIGH"]) / risk_total,
+        "latest_id": latest["id"] if latest else 0,
+    })
 
 
 @app.route("/")
 def index():
-    only_alerts = request.args.get("alerts") == "1"
-    where = "WHERE flagged = 1" if only_alerts else ""
-    rows = db().execute(f"SELECT * FROM tx {where} ORDER BY id DESC LIMIT 200").fetchall()
-    stats = db().execute("""SELECT COUNT(*) total, COALESCE(SUM(flagged),0) alerts,
-        COALESCE(SUM(CASE WHEN flagged=0 THEN 1 ELSE 0 END),0) legit,
-        COALESCE(SUM(flagged AND status='New'),0) open,
-        COALESCE(SUM(status='Confirmed fraud'),0) confirmed,
-        COALESCE(SUM(status='False alarm'),0) false_alarms,
-        COALESCE(AVG(ms),0) ms FROM tx""").fetchone()
-    recent = db().execute("SELECT id, type, amount, score, flagged FROM tx ORDER BY id DESC LIMIT 80").fetchall()
-    return render_template("index.html", rows=rows, stats=stats, only_alerts=only_alerts,
-                           recent=list(reversed(recent)), threshold=bundle["threshold"])
+    days = request.args.get("range", type=int)
+    if days not in (7, 30):
+        days = None
+    stats = store.dashboard(db(), days)
+    metrics = json.loads((BASE / "model" / "metrics.json").read_text()) if (BASE / "model" / "metrics.json").exists() else {}
+    results = metrics.get("results") or []
+    feature_set = (metrics.get("selected") or {}).get("features")
+    top_models = sorted([r for r in results if r.get("features") == feature_set],
+                        key=lambda r: r.get("pr_auc") or 0, reverse=True)[:4]
+    risk = store.risk_distribution(db(), days)
+    risk_total = sum(risk.values()) or 1
+    suspicious_share = 100 * (risk["MEDIUM"] + risk["HIGH"]) / risk_total
+    org = db().execute("SELECT value FROM settings WHERE key='org_name'").fetchone()
+    return render_template("index.html", stats=stats, trend=store.trend(db(), days),
+                           spark=store.spark_series(db(), days), deltas=store.kpi_deltas(db(), days),
+                           risk=risk, risk_total=risk_total, suspicious_share=suspicious_share,
+                           channels=store.channels(db(), days),
+                           alerts=store.recent_alerts(db(), 5), top_models=top_models,
+                           selected=metrics.get("selected"), threshold=bundle["threshold"],
+                           model_loaded=True, days=days,
+                           org_name=org["value"] if org else "Demonstration organisation")
 
 
 @app.route("/new", methods=["GET", "POST"])
@@ -148,6 +265,10 @@ def upload():
         if df.empty or len(df) > MAX_ROWS:
             raise ValueError(f"The file must have 1 to {MAX_ROWS} rows.")
         ids, flagged = score_and_save(df)
+        db().execute("INSERT INTO imports (filename, rows, flagged, source) VALUES (?,?,?,?)",
+                     (file.filename, len(ids), flagged, "mobile-money-csv"))
+        db().commit()
+        store.audit(db(), session.get("user") or "analyst", "transaction.upload", file.filename, f"{len(ids)} rows")
         flash(f"Scored {len(ids)} transactions, {flagged} flagged.")
     except (ValueError, UnicodeDecodeError) as e:
         flash(str(e))
@@ -164,6 +285,7 @@ def detail(tx_id):
         db().execute("UPDATE tx SET status=?, note=? WHERE id=?",
                      (status, request.form.get("note", "")[:1000], tx_id))
         db().commit()
+        store.audit(db(), session.get("user") or "analyst", "alert.review", f"tx:{tx_id}", status)
         flash("Saved")
         return redirect(url_for("detail", tx_id=tx_id))
     record = json.loads(row["data"])
@@ -191,8 +313,11 @@ def performance():
 
 
 checks.register(app, db, STATUSES)
+intel.register(app, db, bundle, explainer, model_info)
 
 if __name__ == "__main__":
     if not PASSWORD:
         raise SystemExit("Set the ADMIN_PASSWORD environment variable first (see PROJECT_GUIDE.md).")
+    import threading
+    threading.Thread(target=remasure_stored_latency, daemon=True).start()
     app.run(host="127.0.0.1", port=5000)

@@ -1,0 +1,19 @@
+{% extends "page.html" %}
+{% set title = "Model Deployment" %}
+{% set subtitle = "Upload a trusted Joblib artifact for validation. Uploading does not replace the active model." %}
+{% block eyebrow %}Model intelligence{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>Active models</h2>
+  <div class="model-grid">{% for m in models %}<article class="model-card"><b>{{ m.name }}</b><span class="muted">{{ m.file }} · {{ m.algorithm }}</span><p><span class="pill {{ 'good' if m.status=='ACTIVE' else 'review' }}">{{ m.status }}</span></p></article>{% endfor %}</div>
+</section>
+<form method="post" enctype="multipart/form-data" class="card stack">
+  <input type="hidden" name="csrf" value="{{ session.csrf }}">
+  <label>Joblib artifact <input type="file" name="file" accept=".joblib" required></label>
+  <button class="primary" type="submit">Validate upload</button>
+</form>
+<section class="card">
+  <h2>Validated uploads</h2>
+  {% for p in uploads %}<p><span class="pill good">Validated</span> {{ p.name }}</p>{% else %}<p class="empty">No uploaded artifacts yet.</p>{% endfor %}
+</section>
+{% endblock %}

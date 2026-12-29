@@ -1,0 +1,41 @@
+{% extends "page.html" %}
+{% set title = "Mobile Money" %}
+{% set subtitle = "Score a transfer, upload a CSV, or open a stored prediction. Alert threshold " ~ ("%.3f"|format(threshold)) ~ "." %}
+{% block eyebrow %}Fraud detection{% endblock %}
+{% block actions %}
+  <a class="btn primary" href="{{ url_for('new') }}">Check a transaction</a>
+{% endblock %}
+{% block content %}
+<section class="kpi-grid compact-kpis">
+  <article class="kpi-card tone-blue"><div class="kpi-top"><span class="kpi-ico blue"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span>Transactions analysed</div><b data-live="tx_total">{{ stats.tx.total }}</b></article>
+  <article class="kpi-card tone-green"><div class="kpi-top"><span class="kpi-ico green"><svg viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg></span>Legitimate</div><b data-live="tx_legit">{{ stats.tx.legit }}</b></article>
+  <article class="kpi-card tone-red"><div class="kpi-top"><span class="kpi-ico red"><svg viewBox="0 0 24 24"><path d="M12 4 3 19h18L12 4Z"/><path d="M12 10v4M12 16h.01"/></svg></span>Suspicious</div><b data-live="tx_suspicious">{{ stats.tx.suspicious }}</b></article>
+  <article class="kpi-card tone-amber"><div class="kpi-top"><span class="kpi-ico amber"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v5l3 2"/></svg></span>Pending review</div><b>{{ stats.tx.pending }}</b></article>
+</section>
+<section class="card">
+  <div class="card-head"><h2>Stored transaction types</h2><span class="muted">Counts from the current database</span></div>
+  <div class="chart-box"><canvas id="bars-chart"></canvas></div>
+</section>
+<form method="post" action="{{ url_for('upload') }}" enctype="multipart/form-data" class="drop" data-busy>
+  <input type="hidden" name="csrf" value="{{ session.csrf }}">
+  <label class="zone"><input type="file" name="file" accept=".csv" required>
+    <span class="arrow" aria-hidden="true">↑</span>
+    <span><b class="filename">Drop a CSV of transactions here</b><br>or click to choose one</span></label>
+  <button class="primary" type="submit">Score file</button>
+</form>
+<section class="card"><div class="scroll"><table>
+  <thead><tr><th>ID</th><th>Time</th><th>Type</th><th>Amount</th><th>Score</th><th>Result</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr class="{{ 'alert' if r.flagged }}" data-href="{{ url_for('detail', tx_id=r.id) }}">
+      <td><a href="{{ url_for('detail', tx_id=r.id) }}">#{{ r.id }}</a></td>
+      <td>{{ r.created }}</td><td>{{ r.type }}</td><td>{{ "{:,.2f}".format(r.amount) }}</td>
+      <td>{{ "%.3f"|format(r.score) }}</td>
+      <td><span class="pill {{ 'bad' if r.flagged else 'good' }}">{{ "Suspicious" if r.flagged else "Normal" }}</span></td>
+      <td>{{ r.status }}</td>
+    </tr>
+  {% else %}<tr><td colspan="7" class="empty">No mobile money transactions yet.</td></tr>{% endfor %}
+  </tbody>
+</table></div></section>
+<script type="application/json" id="bars-data">{{ type_bars|tojson }}</script>
+{% endblock %}

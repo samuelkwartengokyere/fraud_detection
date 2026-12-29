@@ -1,0 +1,22 @@
+{% extends "page.html" %}
+{% set title = "Data Quality" %}
+{% set subtitle = "Profiling of CSV files in data/ and of stored transaction records." %}
+{% block eyebrow %}Data management{% endblock %}
+{% block content %}
+<section class="kpi-grid compact-kpis">
+  <article class="kpi-card tone-blue"><div class="kpi-top"><span class="kpi-ico blue"><svg viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></svg></span>Stored transactions</div><b data-live="tx_total">{{ tx_count }}</b></article>
+  <article class="kpi-card tone-amber"><div class="kpi-top"><span class="kpi-ico amber"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg></span>Transactions missing payload</div><b>{{ tx_missing }}</b></article>
+  <article class="kpi-card tone-purple"><div class="kpi-top"><span class="kpi-ico purple"><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/></svg></span>CSV files profiled</div><b>{{ reports|length }}</b></article>
+</section>
+{% for r in reports %}
+<section class="card">
+  <div class="card-head"><h2>{{ r.name }}</h2><span class="pill {{ 'good' if r.missing==0 and r.duplicates==0 else 'review' }}">{{ "Clean" if r.missing==0 and r.duplicates==0 else "Needs review" }}</span></div>
+  <section class="kpi-grid compact-kpis">
+    <article class="kpi-card tone-blue"><div class="kpi-top">Rows read</div><b>{{ r.rows }}</b></article>
+    <article class="kpi-card tone-amber"><div class="kpi-top">Missing values</div><b>{{ r.missing }}</b></article>
+    <article class="kpi-card tone-red"><div class="kpi-top">Duplicate rows</div><b>{{ r.duplicates }}</b></article>
+  </section>
+  <p class="muted">{{ r.cols|join(", ") }}</p>
+</section>
+{% else %}<p class="empty">No CSV files in data/.</p>{% endfor %}
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "page.html" %}
+{% set title = "Model Registry" %}
+{% set subtitle = "Artifacts currently present on disk. Metrics are the stored evaluation results from training, not live estimates." %}
+{% block eyebrow %}Model intelligence{% endblock %}
+{% block content %}
+<section class="kpi-grid compact-kpis">
+  <article class="kpi-card tone-blue"><div class="kpi-top">Registered models</div><b>{{ models|length }}</b></article>
+  <article class="kpi-card tone-green"><div class="kpi-top">Active artifacts</div><b>{{ models|selectattr('status', 'equalto', 'ACTIVE')|list|length }}</b></article>
+</section>
+<div class="model-grid">
+  {% for m in models %}
+  <article class="model-card">
+    <b>{{ m.name }}</b>
+    <span class="muted">{{ m.algorithm }} · {{ m.file }}</span>
+    <p><span class="pill {{ 'good' if m.status=='ACTIVE' else 'review' }}">{{ m.status }}</span>
+       {% if m.pr_auc is not none %} · PR-AUC {{ "%.3f"|format(m.pr_auc) }}{% endif %}</p>
+  </article>
+  {% endfor %}
+</div>
+<section class="card"><div class="scroll"><table>
+  <thead><tr><th>Name</th><th>File</th><th>Algorithm</th><th>Threshold</th><th>Status</th><th>PR-AUC</th></tr></thead>
+  <tbody>
+  {% for m in models %}
+    <tr>
+      <td>{{ m.name }}</td><td>{{ m.file }}</td><td>{{ m.algorithm }}</td>
+      <td>{{ "%.3f"|format(m.threshold) if m.threshold is not none else "—" }}</td>
+      <td><span class="pill {{ 'good' if m.status=='ACTIVE' else 'review' }}">{{ m.status }}</span></td>
+      <td>{{ "%.3f"|format(m.pr_auc) if m.pr_auc is not none else "—" }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div></section>
+{% endblock %}

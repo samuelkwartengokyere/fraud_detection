@@ -1,0 +1,18 @@
+{% extends "page.html" %}
+{% set title = "Fraud Network Analysis" %}
+{% set subtitle = "Links are drawn only from stored mobile money transactions and their recipient identifiers." %}
+{% block eyebrow %}Investigations{% endblock %}
+{% block actions %}<a class="btn" href="{{ url_for('intel.network_export') }}">Export CSV</a>{% endblock %}
+{% block content %}
+<section class="kpi-grid compact-kpis">
+  <article class="kpi-card tone-blue"><div class="kpi-top">Stored nodes</div><b>{{ graph.totals.nodes }}</b></article>
+  <article class="kpi-card tone-purple"><div class="kpi-top">Stored relationships</div><b>{{ graph.totals.edges }}</b></article>
+  <article class="kpi-card tone-red"><div class="kpi-top">Flagged transactions</div><b>{{ graph.totals.flagged }}</b></article>
+</section>
+<p class="page-note">The graph focuses on flagged transfers and recipients that appear more than once. The full relationship list remains available in the CSV export.</p>
+<section class="card">
+  <div class="card-head"><h2>Investigation graph</h2><span class="muted">{{ graph.nodes|length }} nodes · {{ graph.edges|length }} relationships shown</span></div>
+  <div class="graph-scroll"><canvas id="network" width="900" height="420" aria-label="Transaction relationship graph"></canvas></div>
+</section>
+<script type="application/json" id="graph-data">{{ graph|tojson }}</script>
+{% endblock %}

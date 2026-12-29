@@ -1,0 +1,33 @@
+{% extends "page.html" %}
+{% set title = "Analytics and Reports" %}
+{% set subtitle = "Exports use the current database. Figures are not estimated." %}
+{% block eyebrow %}Reporting{% endblock %}
+{% block content %}
+<section class="kpi-grid compact-kpis">
+  <article class="kpi-card tone-blue"><div class="kpi-top"><span class="kpi-ico blue"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span>Transactions</div><b data-live="tx_total">{{ stats.tx.total }}</b></article>
+  <article class="kpi-card tone-red"><div class="kpi-top"><span class="kpi-ico red"><svg viewBox="0 0 24 24"><path d="M12 4 3 19h18L12 4Z"/></svg></span>Suspicious</div><b data-live="tx_suspicious">{{ stats.tx.suspicious }}</b></article>
+  <article class="kpi-card tone-purple"><div class="kpi-top"><span class="kpi-ico purple"><svg viewBox="0 0 24 24"><path d="M4 7h16v12H4z"/></svg></span>Open cases</div><b data-live="cases_open">{{ stats.cases_open }}</b></article>
+</section>
+<section class="card">
+  <div class="card-head"><h2>Records by channel</h2><span class="muted">Current stored volume</span></div>
+  <div class="chart-box"><canvas id="bars-chart"></canvas></div>
+</section>
+<div class="kinds">
+  <article class="kind">
+    <span class="kind-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span>
+    <b>Transaction report</b><span>CSV of stored mobile money scores</span>
+    <a class="btn primary" href="{{ url_for('intel.reports_export', kind='transactions') }}">Download CSV</a>
+  </article>
+  <article class="kind">
+    <span class="kind-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4 3 19h18L12 4Z"/></svg></span>
+    <b>Alert report</b><span>CSV of flagged predictions</span>
+    <a class="btn primary" href="{{ url_for('intel.reports_export', kind='alerts') }}">Download CSV</a>
+  </article>
+  <article class="kind">
+    <span class="kind-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16v12H4z"/></svg></span>
+    <b>Investigation report</b><span>CSV of case records</span>
+    <a class="btn primary" href="{{ url_for('intel.reports_export', kind='cases') }}">Download CSV</a>
+  </article>
+</div>
+<script type="application/json" id="bars-data">{{ channel_bars|tojson }}</script>
+{% endblock %}

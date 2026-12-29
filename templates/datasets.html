@@ -1,0 +1,17 @@
+{% extends "page.html" %}
+{% set title = "Dataset Management" %}
+{% set subtitle = "Files currently available to this demonstration. PaySim and other research files are listed only when present on disk." %}
+{% block eyebrow %}Data management{% endblock %}
+{% block content %}
+<section class="kpi-grid compact-kpis">
+  <article class="kpi-card tone-blue"><div class="kpi-top"><span class="kpi-ico blue"><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/><path d="M5 10h14M10 5v14"/></svg></span>Files on disk</div><b>{{ files|length }}</b></article>
+</section>
+<section class="card"><div class="scroll"><table>
+  <thead><tr><th>File</th><th>Path</th><th>Size</th></tr></thead>
+  <tbody>
+  {% for f in files %}
+    <tr><td>{{ f.name }}</td><td>{{ f.path }}</td><td>{{ "{:,}".format(f.bytes) }} bytes</td></tr>
+  {% else %}<tr><td colspan="3" class="empty">No dataset files found.</td></tr>{% endfor %}
+  </tbody>
+</table></div></section>
+{% endblock %}

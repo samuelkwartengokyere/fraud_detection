@@ -1,0 +1,15 @@
+{% extends "page.html" %}
+{% set title = "Profile" %}
+{% set subtitle = "Local demonstration session." %}
+{% block eyebrow %}Account{% endblock %}
+{% block content %}
+<section class="card">
+  <p>Role: Analyst</p>
+  <p>Authentication: shared local password</p>
+  <p><a class="btn" href="{{ url_for('intel.settings') }}">Open settings</a></p>
+  <form method="post" action="{{ url_for('logout') }}">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <button class="primary" type="submit">Log out</button>
+  </form>
+</section>
+{% endblock %}

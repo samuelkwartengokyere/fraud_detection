@@ -1,11 +1,16 @@
 {% extends "base.html" %}
 {% block title %}{{ title }} · FraudShield AI{% endblock %}
 {% block body %}
-<p class="crumb reveal"><a href="{{ url_for('checks.home') }}">← Back to other checks</a></p>
+<p class="crumb reveal"><a class="btn" href="{{ url_for('checks.home') }}">Back to other checks</a></p>
 <div class="page-head reveal">
-  <p class="eyebrow">Additional detector</p>
-  <h1>{{ title }}</h1>
-  <p>Enter the details, or start from an example.</p>
+  <div class="dash-title">
+    <span class="title-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/></svg></span>
+    <div>
+      <p class="eyebrow">Additional detector</p>
+      <h1>{{ title }}</h1>
+      <p>Enter the details, or start from an example.</p>
+    </div>
+  </div>
 </div>
 <div class="examples reveal">
   <button type="button" data-fill='{{ examples.risky|tojson }}'>Suspicious example</button>

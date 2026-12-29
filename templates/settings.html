@@ -1,0 +1,16 @@
+{% extends "page.html" %}
+{% set title = "System Settings" %}
+{% set subtitle = "Local demonstration settings. The alert threshold comes from the active model file." %}
+{% block eyebrow %}Administration{% endblock %}
+{% block content %}
+<section class="kpi-grid compact-kpis">
+  <article class="kpi-card tone-blue"><div class="kpi-top">Active model</div><b style="font-size:18px">{{ model }}</b></article>
+  <article class="kpi-card tone-purple"><div class="kpi-top">Feature set</div><b style="font-size:18px">{{ feature_set }}</b></article>
+  <article class="kpi-card tone-amber"><div class="kpi-top">Alert threshold</div><b>{{ "%.3f"|format(threshold) }}</b></article>
+</section>
+<form method="post" class="card stack">
+  <input type="hidden" name="csrf" value="{{ session.csrf }}">
+  <label>Organisation name <input name="org_name" value="{{ settings.org_name }}"></label>
+  <button class="primary" type="submit">Save settings</button>
+</form>
+{% endblock %}

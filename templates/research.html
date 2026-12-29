@@ -1,0 +1,32 @@
+{% extends "page.html" %}
+{% set title = "Research Analytics" %}
+{% set subtitle = "Stored evaluation results from train.py and evaluate_explanations.py." %}
+{% block eyebrow %}Reporting{% endblock %}
+{% block content %}
+{% if metrics %}
+<section class="kpi-grid compact-kpis">
+  <article class="kpi-card tone-blue"><div class="kpi-top">Selected model</div><b>{{ metrics.selected.model }}</b></article>
+  <article class="kpi-card tone-green"><div class="kpi-top">Precision</div><b>{{ "%.3f"|format(metrics.selected.precision) }}</b></article>
+  <article class="kpi-card tone-amber"><div class="kpi-top">Recall</div><b>{{ "%.3f"|format(metrics.selected.recall) }}</b></article>
+  <article class="kpi-card tone-purple"><div class="kpi-top">PR-AUC</div><b>{{ "%.3f"|format(metrics.selected.pr_auc) }}</b></article>
+</section>
+<p>Data file: {{ metrics.data_file }}. Toy or sample results must not be reported as PaySim performance.</p>
+{% else %}<p class="empty">No model metrics file found.</p>{% endif %}
+{% if explain %}
+<section class="kpi-grid compact-kpis">
+  <article class="kpi-card tone-blue"><div class="kpi-top">SHAP stability</div><b>{{ "%.3f"|format(explain.SHAP.stability) }}</b></article>
+  <article class="kpi-card tone-amber"><div class="kpi-top">LIME stability</div><b>{{ "%.3f"|format(explain.LIME.stability) }}</b></article>
+  <article class="kpi-card tone-purple"><div class="kpi-top">Agreement</div><b>{{ "%.3f"|format(explain.shap_lime_agreement) }}</b></article>
+</section>
+{% endif %}
+<p><a class="btn primary" href="{{ url_for('performance') }}">Open the full model performance table</a></p>
+{% if metrics %}
+<section class="card">
+  <div class="card-head"><h2>Selected model measures</h2><span class="muted">Stored evaluation results</span></div>
+  <div class="bar-row"><span>Precision</span><div class="axis"><i style="width:{{ 100 * metrics.selected.precision }}%"></i></div><b>{{ "%.3f"|format(metrics.selected.precision) }}</b></div>
+  <div class="bar-row"><span>Recall</span><div class="axis"><i style="width:{{ 100 * metrics.selected.recall }}%"></i></div><b>{{ "%.3f"|format(metrics.selected.recall) }}</b></div>
+  <div class="bar-row"><span>F1</span><div class="axis"><i style="width:{{ 100 * metrics.selected.f1 }}%"></i></div><b>{{ "%.3f"|format(metrics.selected.f1) }}</b></div>
+  <div class="bar-row"><span>PR-AUC</span><div class="axis"><i style="width:{{ 100 * metrics.selected.pr_auc }}%"></i></div><b>{{ "%.3f"|format(metrics.selected.pr_auc) }}</b></div>
+</section>
+{% endif %}
+{% endblock %}

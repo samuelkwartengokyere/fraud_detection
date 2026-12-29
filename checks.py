@@ -84,8 +84,11 @@ def register(app, db, statuses):
             path = BASE / "model" / f"{kind}_metrics.json"
             if path.exists():
                 metrics[kind] = json.loads(path.read_text())
+        counts = table().execute("""SELECT COUNT(*) total, COALESCE(SUM(flagged),0) flagged,
+            COALESCE(SUM(flagged AND status='New'),0) pending FROM checks""").fetchone()
         return render_template("checks.html", rows=rows, titles=modules.TITLES,
-                               ready=set(bundles) | {"sim"}, metrics=metrics, datasets=DATASETS)
+                               ready=set(bundles) | {"sim"}, metrics=metrics, datasets=DATASETS,
+                               counts=counts)
 
     @bp.route("/<kind>", methods=["GET", "POST"])
     def new(kind):

@@ -1,0 +1,35 @@
+{% extends "page.html" %}
+{% set title = "Threat Intelligence" %}
+{% set subtitle = "Patterns taken only from transactions and checks already stored in this application." %}
+{% block eyebrow %}Overview{% endblock %}
+{% block content %}
+<section class="kpi-grid compact-kpis">
+  {% for name, n in channels.items() %}
+  <article class="kpi-card {{ ['tone-blue','tone-green','tone-amber','tone-purple','tone-teal'][loop.index0 % 5] }}"><div class="kpi-top">{{ name }}</div><b>{{ n }}</b></article>
+  {% endfor %}
+</section>
+<div class="split">
+  <section class="card">
+    <div class="card-head"><h2>Volume by channel</h2><span class="muted">Stored records only</span></div>
+    <div class="chart-box"><canvas id="bars-chart"></canvas></div>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Mobile money types</h2></div>
+    {% for t in types %}
+      <div class="bar-row"><span>{{ t.type }}</span><div class="axis"><i style="width:{{ 100 * t.n / (types[0].n or 1) }}%"></i></div><b>{{ t.n }}</b></div>
+    {% else %}<p class="empty">No transaction types to summarise.</p>{% endfor %}
+  </section>
+</div>
+<section class="card">
+  <div class="card-head"><h2>Recipients seen more than once or flagged</h2></div>
+  <div class="scroll"><table>
+    <thead><tr><th>Recipient</th><th>Transactions</th><th>Flagged</th><th>Total amount</th></tr></thead>
+    <tbody>
+    {% for r in recipients %}
+      <tr><td>{{ r.dest }}</td><td>{{ r.n }}</td><td>{{ r.flagged }}</td><td>{{ "{:,.2f}".format(r.amount) }}</td></tr>
+    {% else %}<tr><td colspan="4" class="empty">No recipient history yet.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+<script type="application/json" id="bars-data">{{ channel_bars|tojson }}</script>
+{% endblock %}

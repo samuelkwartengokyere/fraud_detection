@@ -1,0 +1,17 @@
+{% extends "page.html" %}
+{% set title = "Audit Trail" %}
+{% set subtitle = "Security-sensitive actions recorded by this demonstration console." %}
+{% block eyebrow %}Reporting{% endblock %}
+{% block content %}
+<section class="kpi-grid compact-kpis">
+  <article class="kpi-card tone-blue"><div class="kpi-top"><span class="kpi-ico blue"><svg viewBox="0 0 24 24"><path d="M8 4h8v16H8z"/><path d="M10 8h4M10 12h4"/></svg></span>Events shown</div><b>{{ rows|length }}</b></article>
+</section>
+<section class="card"><div class="scroll"><table>
+  <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Target</th><th>Detail</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr><td>{{ r.created }}</td><td>{{ r.actor }}</td><td>{{ r.action }}</td><td>{{ r.target }}</td><td>{{ r.detail }}</td></tr>
+  {% else %}<tr><td colspan="5" class="empty">No audit events yet. Sign in or score a transaction to create one.</td></tr>{% endfor %}
+  </tbody>
+</table></div></section>
+{% endblock %}

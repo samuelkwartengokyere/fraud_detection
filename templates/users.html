@@ -1,0 +1,16 @@
+{% extends "page.html" %}
+{% set title = "User Management" %}
+{% set subtitle = "This demonstration currently uses one local analyst session protected by ADMIN_PASSWORD." %}
+{% block eyebrow %}Administration{% endblock %}
+{% block content %}
+<section class="kpi-grid compact-kpis">
+  <article class="kpi-card tone-blue"><div class="kpi-top">Signed-in role</div><b style="font-size:18px">Analyst</b></article>
+  <article class="kpi-card tone-green"><div class="kpi-top">Session</div><b style="font-size:18px">Active</b></article>
+</section>
+<section class="card">
+  <p>Signed in as <b>Analyst</b>.</p>
+  <p>This local demonstration uses one shared administrator password. Additional named accounts are not configured yet.</p>
+  <p><a class="btn" href="{{ url_for('intel.profile') }}">Open profile</a>
+     <a class="btn" href="{{ url_for('intel.roles') }}">View roles</a></p>
+</section>
+{% endblock %}

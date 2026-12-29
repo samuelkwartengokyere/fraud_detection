@@ -1,0 +1,13 @@
+{% extends "page.html" %}
+{% set title = "Organisations" %}
+{% set subtitle = "One demonstration organisation is configured for this local deployment." %}
+{% block eyebrow %}Administration{% endblock %}
+{% block content %}
+<section class="card">
+  <dl class="facts">
+    <div><dt>Name</dt><dd>{{ settings.org_name }}</dd></div>
+    <div><dt>Environment</dt><dd>{{ settings.environment }}</dd></div>
+  </dl>
+  <p><a class="btn primary" href="{{ url_for('intel.settings') }}">Edit organisation settings</a></p>
+</section>
+{% endblock %}
