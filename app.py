@@ -55,12 +55,19 @@ def guard():
     if request.method == "POST" and not hmac.compare_digest(
             request.form.get("csrf", "").encode(), session["csrf"].encode()):
         abort(400)
-    if request.endpoint not in ("login", "static") and not session.get("user"):
+    if request.endpoint not in ("login", "static", "manifest") and not session.get("user"):
         return redirect(url_for("login"))
+
+
+@app.route("/manifest.webmanifest")
+def manifest():
+    return app.send_static_file("manifest.webmanifest")
 
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
+    if session.get("user"):
+        return redirect(url_for("index"))
     if request.method == "POST":
         if hmac.compare_digest(request.form.get("password", "").encode(), PASSWORD.encode()):
             session["user"] = "analyst"
@@ -110,7 +117,11 @@ def index():
     where = "WHERE flagged = 1" if only_alerts else ""
     rows = db().execute(f"SELECT * FROM tx {where} ORDER BY id DESC LIMIT 200").fetchall()
     stats = db().execute("""SELECT COUNT(*) total, COALESCE(SUM(flagged),0) alerts,
-        COALESCE(SUM(flagged AND status='New'),0) open, COALESCE(AVG(ms),0) ms FROM tx""").fetchone()
+        COALESCE(SUM(CASE WHEN flagged=0 THEN 1 ELSE 0 END),0) legit,
+        COALESCE(SUM(flagged AND status='New'),0) open,
+        COALESCE(SUM(status='Confirmed fraud'),0) confirmed,
+        COALESCE(SUM(status='False alarm'),0) false_alarms,
+        COALESCE(AVG(ms),0) ms FROM tx""").fetchone()
     recent = db().execute("SELECT id, type, amount, score, flagged FROM tx ORDER BY id DESC LIMIT 80").fetchall()
     return render_template("index.html", rows=rows, stats=stats, only_alerts=only_alerts,
                            recent=list(reversed(recent)), threshold=bundle["threshold"])

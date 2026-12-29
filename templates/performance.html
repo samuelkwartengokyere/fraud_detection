@@ -1,13 +1,71 @@
-{% extends "base.html" %}{% block body %}
-<div class="page-head"><h1>Model performance</h1>
-{% if m %}<p>Measured on the latest time period, which the models never trained on. Data file: <b>{{ m.data_file }}</b>. In use: <b>{{ m.selected.model }}</b>, imbalance method {{ m.selected.imbalance }}, {{ m.selected.features }} features.</p>{% endif %}</div>
+{% extends "base.html" %}
+{% block title %}Model performance · FraudShield AI{% endblock %}
+{% block body %}
+<div class="page-head reveal">
+  <p class="eyebrow">Research evaluation</p>
+  <h1>Model performance</h1>
+  {% if m %}
+  <p>Measured on the latest time period, which the models never trained on. Data file: <b>{{ m.data_file }}</b>. In use: <b>{{ m.selected.model }}</b>, imbalance method {{ m.selected.imbalance }}, {{ m.selected.features }} features.</p>
+  {% endif %}
+</div>
+
 {% if m %}
-<div class="filters"><label>Features <select id="f-set">{% for f in ['pretransaction','strict','all'] %}<option {{ 'selected' if f == m.selected.features }}>{{ f }}</option>{% endfor %}</select></label>
-<label>Measure <select id="f-metric"><option value="pr_auc">PR-AUC</option><option value="precision">Precision</option><option value="recall">Recall</option><option value="f1">F1</option></select></label></div>
-<div class="panel" id="chart" aria-live="polite"></div>
+<section class="kpi-grid">
+  <article class="kpi reveal"><span>Precision</span><b>{{ "%.3f"|format(m.selected.precision) }}</b></article>
+  <article class="kpi reveal"><span>Recall</span><b>{{ "%.3f"|format(m.selected.recall) }}</b></article>
+  <article class="kpi reveal"><span>F1</span><b>{{ "%.3f"|format(m.selected.f1) }}</b></article>
+  <article class="kpi reveal"><span>PR-AUC</span><b>{{ "%.3f"|format(m.selected.pr_auc) }}</b></article>
+  <article class="kpi reveal"><span>ROC-AUC</span><b>{{ "%.3f"|format(m.selected.roc_auc) }}</b></article>
+  <article class="kpi hot reveal"><span>Missed fraud rate</span><b>{{ "%.3f"|format(m.selected.false_negative_rate) }}</b></article>
+</section>
+
+<div class="filters reveal">
+  <label>Features
+    <select id="f-set">{% for f in ['pretransaction','strict','all'] %}<option {{ 'selected' if f == m.selected.features }}>{{ f }}</option>{% endfor %}</select>
+  </label>
+  <label>Measure
+    <select id="f-metric">
+      <option value="pr_auc">PR-AUC</option>
+      <option value="precision">Precision</option>
+      <option value="recall">Recall</option>
+      <option value="f1">F1</option>
+    </select>
+  </label>
+</div>
+<div class="panel reveal" id="chart" aria-live="polite"></div>
 <script type="application/json" id="results">{{ m.results|tojson }}</script>
-<div class="scroll"><table><thead><tr><th>Features</th><th>Model</th><th>Imbalance</th><th>Precision</th><th>Recall</th><th>F1</th><th>PR-AUC</th><th>Missed fraud rate</th></tr></thead><tbody>
-{% for r in m.results %}<tr><td>{{ r.features }}</td><td>{{ r.model }}</td><td>{{ r.imbalance }}</td><td>{{ "%.3f"|format(r.precision) }}</td><td>{{ "%.3f"|format(r.recall) }}</td><td>{{ "%.3f"|format(r.f1) }}</td><td>{{ "%.3f"|format(r.pr_auc) }}</td><td>{{ "%.3f"|format(r.false_negative_rate) }}</td></tr>{% endfor %}</tbody></table></div>
-{% else %}<p class="panel empty">No results yet. Run train.py, then refresh this page.</p>{% endif %}
-{% if x %}<h2>Explanation quality</h2><pre class="panel">{{ x|tojson(indent=2) }}</pre>{% endif %}
+<div class="scroll reveal">
+  <table>
+    <thead><tr><th>Features</th><th>Model</th><th>Imbalance</th><th>Precision</th><th>Recall</th><th>F1</th><th>PR-AUC</th><th>Missed fraud rate</th></tr></thead>
+    <tbody>
+    {% for r in m.results %}
+      <tr>
+        <td>{{ r.features }}</td><td>{{ r.model }}</td><td>{{ r.imbalance }}</td>
+        <td>{{ "%.3f"|format(r.precision) }}</td><td>{{ "%.3f"|format(r.recall) }}</td>
+        <td>{{ "%.3f"|format(r.f1) }}</td><td>{{ "%.3f"|format(r.pr_auc) }}</td>
+        <td>{{ "%.3f"|format(r.false_negative_rate) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="panel empty">No results yet. Run train.py, then refresh this page.</p>
+{% endif %}
+
+{% if x %}
+<h2 class="reveal">Explanation quality</h2>
+<p class="muted reveal">These figures come from evaluate_explanations.py. They are stored measurements, not live estimates.</p>
+<section class="kpi-grid">
+  <article class="kpi reveal"><span>SHAP fidelity drop</span><b>{{ "%.3f"|format(x.SHAP.fidelity_drop) }}</b></article>
+  <article class="kpi reveal"><span>SHAP stability</span><b>{{ "%.3f"|format(x.SHAP.stability) }}</b></article>
+  <article class="kpi reveal"><span>SHAP seconds</span><b>{{ "%.3f"|format(x.SHAP.seconds) }}</b></article>
+  <article class="kpi reveal"><span>LIME fidelity drop</span><b>{{ "%.3f"|format(x.LIME.fidelity_drop) }}</b></article>
+  <article class="kpi reveal"><span>LIME stability</span><b>{{ "%.3f"|format(x.LIME.stability) }}</b></article>
+  <article class="kpi reveal"><span>LIME seconds</span><b>{{ "%.3f"|format(x.LIME.seconds) }}</b></article>
+  <article class="kpi reveal"><span>SHAP / LIME agreement</span><b>{{ "%.3f"|format(x.shap_lime_agreement) }}</b></article>
+  <article class="kpi reveal"><span>Cases evaluated</span><b>{{ x.cases }}</b></article>
+</section>
+<p class="muted">{{ x.note }}</p>
+{% endif %}
 {% endblock %}

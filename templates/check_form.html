@@ -1,12 +1,29 @@
-{% extends "base.html" %}{% block body %}
-<p><a href="{{ url_for('checks.home') }}">Back to other checks</a></p>
-<div class="page-head"><h1>{{ title }}</h1><p>Enter the details, or start from an example.</p></div>
-<div class="examples"><button type="button" data-fill='{{ examples.risky|tojson }}'>Suspicious example</button><button type="button" data-fill='{{ examples.normal|tojson }}'>Normal example</button></div>
-<form method="post" class="panel grid" data-busy><input type="hidden" name="csrf" value="{{ session.csrf }}">
-{% for name, label, options, normal, risky in fields %}
-<label class="{{ 'wide' if kind == 'sms' }}">{{ label }}
-{% if options %}<select name="{{ name }}">{% for v, text in options %}<option value="{{ v }}">{{ text }}</option>{% endfor %}</select>
-{% elif kind == 'sms' %}<textarea name="{{ name }}" rows="5" maxlength="2000" required></textarea>
-{% else %}<input type="number" step="any" name="{{ name }}" required>{% endif %}</label>
-{% endfor %}<button class="primary">Check for fraud</button></form>
+{% extends "base.html" %}
+{% block title %}{{ title }} · FraudShield AI{% endblock %}
+{% block body %}
+<p class="crumb reveal"><a href="{{ url_for('checks.home') }}">← Back to other checks</a></p>
+<div class="page-head reveal">
+  <p class="eyebrow">Additional detector</p>
+  <h1>{{ title }}</h1>
+  <p>Enter the details, or start from an example.</p>
+</div>
+<div class="examples reveal">
+  <button type="button" data-fill='{{ examples.risky|tojson }}'>Suspicious example</button>
+  <button type="button" data-fill='{{ examples.normal|tojson }}'>Normal example</button>
+</div>
+<form method="post" class="panel grid reveal" data-busy>
+  <input type="hidden" name="csrf" value="{{ session.csrf }}">
+  {% for name, label, options, normal, risky in fields %}
+  <label class="{{ 'wide' if kind == 'sms' }}">{{ label }}
+    {% if options %}
+      <select name="{{ name }}">{% for v, text in options %}<option value="{{ v }}">{{ text }}</option>{% endfor %}</select>
+    {% elif kind == 'sms' %}
+      <textarea name="{{ name }}" rows="5" maxlength="2000" required></textarea>
+    {% else %}
+      <input type="number" step="any" name="{{ name }}" required>
+    {% endif %}
+  </label>
+  {% endfor %}
+  <button class="primary glow">Check for fraud</button>
+</form>
 {% endblock %}

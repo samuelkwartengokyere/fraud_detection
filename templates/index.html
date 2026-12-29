@@ -1,37 +1,109 @@
-{% extends "base.html" %}{% block body %}
-<section class="hero">
+{% extends "base.html" %}
+{% block title %}Dashboard · FraudShield AI{% endblock %}
+{% block body %}
+<section class="page-hero reveal">
+  <div>
+    <p class="eyebrow">Operations overview</p>
+    <h1>
+      {% if stats.open %}
+        <span>{{ stats.open }}</span>
+        {{ "alert needs" if stats.open == 1 else "alerts need" }} review
+      {% else %}
+        No alerts waiting for review
+      {% endif %}
+    </h1>
+    <p>Scores come from the trained model. A flag is a risk assessment, not proof of fraud.</p>
+  </div>
+  <div class="hero-chip">Threshold {{ "%.3f"|format(threshold) }}</div>
+</section>
+
+<section class="kpi-grid">
+  <article class="kpi reveal" style="--d:.05s">
+    <span>Transactions analysed</span>
+    <b data-count="{{ stats.total }}">{{ stats.total }}</b>
+  </article>
+  <article class="kpi reveal" style="--d:.1s">
+    <span>Legitimate</span>
+    <b data-count="{{ stats.legit }}">{{ stats.legit }}</b>
+  </article>
+  <article class="kpi hot reveal" style="--d:.15s">
+    <span>Suspicious</span>
+    <b data-count="{{ stats.alerts }}">{{ stats.alerts }}</b>
+  </article>
+  <article class="kpi reveal" style="--d:.2s">
+    <span>Pending alerts</span>
+    <b data-count="{{ stats.open }}">{{ stats.open }}</b>
+  </article>
+  <article class="kpi reveal" style="--d:.25s">
+    <span>Confirmed fraud</span>
+    <b data-count="{{ stats.confirmed }}">{{ stats.confirmed }}</b>
+  </article>
+  <article class="kpi reveal" style="--d:.3s">
+    <span>False alarms</span>
+    <b data-count="{{ stats.false_alarms }}">{{ stats.false_alarms }}</b>
+  </article>
+  <article class="kpi reveal" style="--d:.35s">
+    <span>Average scoring time</span>
+    <b>{{ "%.2f"|format(stats.ms) }}<small> ms</small></b>
+  </article>
+</section>
+
+<section class="hero reveal">
   <div class="hero-head">
-    <div><h1>{% if stats.open %}<span data-count="{{ stats.open }}">{{ stats.open }}</span> {{ "alert needs" if stats.open == 1 else "alerts need" }} review{% else %}No alerts waiting for review{% endif %}</h1>
-    <p>Risk score of the latest {{ recent|length }} transactions. Bars crossing the gold line are flagged.</p></div>
-    <dl>
-      <div><dt>Transactions</dt><dd data-count="{{ stats.total }}">{{ stats.total }}</dd></div>
-      <div><dt>Flagged</dt><dd data-count="{{ stats.alerts }}">{{ stats.alerts }}</dd></div>
-      <div><dt>Scoring time</dt><dd>{{ "%.2f"|format(stats.ms) }}<small> ms</small></dd></div>
-    </dl>
+    <div>
+      <h2>Risk tape</h2>
+      <p>Latest {{ recent|length }} scores. Bars that cross the gold line were flagged.</p>
+    </div>
   </div>
   <div class="tape">
     <div class="limit" style="bottom:{{ (threshold*100)|round(1) }}%"><span>Alert line {{ "%.2f"|format(threshold) }}</span></div>
-    {% for r in recent %}<a href="{{ url_for('detail', tx_id=r.id) }}" class="{{ 'hot' if r.flagged }}" style="--h:{{ [r.score*100, 2]|max|round(1) }}%;--i:{{ loop.index0 }}" data-tip="#{{ r.id }}  {{ r.type }}  {{ '{:,.2f}'.format(r.amount) }}  score {{ '%.3f'|format(r.score) }}" aria-label="Transaction {{ r.id }}, score {{ '%.3f'|format(r.score) }}"><i></i></a>
-    {% else %}<p class="empty">Upload a file or check a transaction to start the tape.</p>{% endfor %}
+    {% for r in recent %}
+    <a href="{{ url_for('detail', tx_id=r.id) }}" class="{{ 'hot' if r.flagged }}" style="--h:{{ [r.score*100, 2]|max|round(1) }}%;--i:{{ loop.index0 }}" data-tip="#{{ r.id }}  {{ r.type }}  {{ '{:,.2f}'.format(r.amount) }}  score {{ '%.3f'|format(r.score) }}" aria-label="Transaction {{ r.id }}, score {{ '%.3f'|format(r.score) }}"><i></i></a>
+    {% else %}
+    <p class="empty">Upload a file or check a transaction to start the tape.</p>
+    {% endfor %}
   </div>
   <p class="tip" aria-live="polite">&nbsp;</p>
 </section>
 
-<form method="post" action="{{ url_for('upload') }}" enctype="multipart/form-data" class="drop" data-busy>
+<form method="post" action="{{ url_for('upload') }}" enctype="multipart/form-data" class="drop reveal" data-busy>
   <input type="hidden" name="csrf" value="{{ session.csrf }}">
-  <label class="zone"><input type="file" name="file" accept=".csv" required>
-    <span class="arrow" aria-hidden="true">↑</span><span><b class="filename">Drop a CSV of transactions here</b><br>or click to choose one</span></label>
-  <button class="primary">Score file</button>
+  <label class="zone">
+    <input type="file" name="file" accept=".csv" required>
+    <span class="arrow" aria-hidden="true">↑</span>
+    <span><b class="filename">Drop a CSV of transactions here</b><br>or click to choose one · up to 5,000 rows</span>
+  </label>
+  <button class="primary glow">Score file</button>
 </form>
 
-<div class="toolbar">
-  <div class="tabs"><a href="{{ url_for('index') }}" class="{{ '' if only_alerts else 'on' }}">All</a><a href="{{ url_for('index', alerts=1) }}" class="{{ 'on' if only_alerts }}">Alerts only</a></div>
+<div class="toolbar reveal">
+  <div class="tabs">
+    <a href="{{ url_for('index') }}" class="{{ '' if only_alerts else 'on' }}">All</a>
+    <a href="{{ url_for('index', alerts=1) }}" class="{{ 'on' if only_alerts }}">Alerts only</a>
+  </div>
   <input type="search" id="search" placeholder="Search type, amount or status" aria-label="Search transactions">
 </div>
-<div class="scroll"><table id="txs"><thead><tr><th>ID</th><th>Scored (UTC)</th><th>Type</th><th class="num">Amount</th><th>Risk score</th><th>Result</th><th>Status</th></tr></thead><tbody>
-{% for r in rows %}<tr class="{{ 'alert' if r.flagged }}" data-href="{{ url_for('detail', tx_id=r.id) }}">
-<td><a href="{{ url_for('detail', tx_id=r.id) }}">#{{ r.id }}</a></td><td>{{ r.created }}</td><td>{{ r.type.replace('_',' ').title() }}</td>
-<td class="num">{{ "{:,.2f}".format(r.amount) }}</td><td><span class="meter"><i style="--w:{{ (r.score*100)|round(1) }}%"></i></span>{{ "%.3f"|format(r.score) }}</td>
-<td><span class="pill {{ 'bad' if r.flagged else 'good' }}">{{ "Suspicious" if r.flagged else "Normal" }}</span></td><td>{{ r.status }}</td></tr>
-{% else %}<tr><td colspan="7" class="empty">No transactions to show. Upload a CSV above, or <a href="{{ url_for('new') }}">check one transaction</a>.</td></tr>{% endfor %}</tbody></table></div>
+
+<div class="scroll reveal">
+  <table id="txs">
+    <thead>
+      <tr><th>ID</th><th>Scored (UTC)</th><th>Type</th><th class="num">Amount</th><th>Risk score</th><th>Result</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+    {% for r in rows %}
+      <tr class="{{ 'alert' if r.flagged }}" data-href="{{ url_for('detail', tx_id=r.id) }}">
+        <td><a href="{{ url_for('detail', tx_id=r.id) }}">#{{ r.id }}</a></td>
+        <td>{{ r.created }}</td>
+        <td>{{ r.type.replace('_',' ').title() }}</td>
+        <td class="num">{{ "{:,.2f}".format(r.amount) }}</td>
+        <td><span class="meter"><i style="--w:{{ (r.score*100)|round(1) }}%"></i></span>{{ "%.3f"|format(r.score) }}</td>
+        <td><span class="pill {{ 'bad' if r.flagged else 'good' }}">{{ "Suspicious" if r.flagged else "Normal" }}</span></td>
+        <td>{{ r.status }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="empty">No transactions to show. Upload a CSV above, or <a href="{{ url_for('new') }}">check one transaction</a>.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
 {% endblock %}

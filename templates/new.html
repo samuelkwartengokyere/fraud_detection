@@ -1,11 +1,40 @@
-{% extends "base.html" %}{% block body %}
-<div class="page-head"><h1>Check a transaction</h1><p>Enter the details, or start from an example.</p></div>
-<div class="examples"><button type="button" data-example="risky">Example: account emptied</button><button type="button" data-example="normal">Example: shop payment</button></div>
-<form method="post" class="panel grid" data-busy><input type="hidden" name="csrf" value="{{ session.csrf }}">
-{% for f in fields %}
-{% if f == "type" %}<label>Type <select name="type">{% for t in types %}<option value="{{ t }}" {{ 'selected' if t == 'TRANSFER' }}>{{ t.replace('_',' ').title() }}</option>{% endfor %}</select></label>
-{% elif f == "nameDest" %}<label>Recipient ID <input name="nameDest" value="C123456789" required><small>IDs starting with M are merchants</small></label>
-{% elif f == "step" %}<label>Hour number <input type="number" name="step" min="1" value="1" required><small>1 to 744 in PaySim</small></label>
-{% else %}<label>{{ labels.get(f, f) }} <input type="number" name="{{ f }}" min="0" step="0.01" required></label>{% endif %}
-{% endfor %}<button class="primary">Check transaction</button></form>
+{% extends "base.html" %}
+{% block title %}Check a transaction · FraudShield AI{% endblock %}
+{% block body %}
+<div class="page-head reveal">
+  <p class="eyebrow">Manual scoring</p>
+  <h1>Check a transaction</h1>
+  <p>Enter the details, or start from an example. The active model scores the record immediately.</p>
+</div>
+<div class="examples reveal">
+  <button type="button" data-example="risky">Example: account emptied</button>
+  <button type="button" data-example="normal">Example: shop payment</button>
+</div>
+<form method="post" class="panel grid reveal" data-busy>
+  <input type="hidden" name="csrf" value="{{ session.csrf }}">
+  {% for f in fields %}
+    {% if f == "type" %}
+      <label>Type
+        <select name="type">
+          {% for t in types %}<option value="{{ t }}" {{ 'selected' if t == 'TRANSFER' }}>{{ t.replace('_',' ').title() }}</option>{% endfor %}
+        </select>
+      </label>
+    {% elif f == "nameDest" %}
+      <label>Recipient ID
+        <input name="nameDest" value="C123456789" required>
+        <small>IDs starting with M are merchants</small>
+      </label>
+    {% elif f == "step" %}
+      <label>Hour number
+        <input type="number" name="step" min="1" value="1" required>
+        <small>1 to 744 in PaySim</small>
+      </label>
+    {% else %}
+      <label>{{ labels.get(f, f) }}
+        <input type="number" name="{{ f }}" min="0" step="0.01" required>
+      </label>
+    {% endif %}
+  {% endfor %}
+  <button class="primary glow">Check transaction</button>
+</form>
 {% endblock %}

@@ -11,7 +11,7 @@ About 6.36 million simulated mobile money transactions, about 0.13% fraud.
 | Models | Logistic Regression and Decision Tree (baselines), Random Forest, XGBoost |
 | Imbalance | none, class weights, undersampling, SMOTE |
 | Explanations | SHAP, LIME |
-| Web app | Flask, SQLite, HTML/CSS |
+| Web app | Flask, SQLite, HTML/CSS (FraudShield AI console) |
 
 ## 2. Files
 | File | Purpose |

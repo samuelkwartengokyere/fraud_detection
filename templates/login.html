@@ -1,13 +1,42 @@
-{% extends "base.html" %}{% block body %}
+{% extends "base.html" %}
+{% block title %}Sign in · FraudShield AI{% endblock %}
+{% block body %}
 <div class="login">
   <section class="art">
+    <div class="orb orb-a" aria-hidden="true"></div>
+    <div class="orb orb-b" aria-hidden="true"></div>
     <div class="stream" aria-hidden="true"></div>
-    <div class="art-text"><h1>Spot the suspicious transfer, and see why.</h1>
-    <p>Explainable fraud detection for mobile money and digital banking.</p></div>
+    <div class="shield-stage" aria-hidden="true">
+      <div class="pulse-ring"></div>
+      <div class="pulse-ring delay"></div>
+      <svg class="hero-shield" viewBox="0 0 120 140">
+        <path d="M60 8 16 26v38c0 32 20 54 44 66 24-12 44-34 44-66V26L60 8Z"/>
+        <path d="M60 40v32l22 12"/>
+      </svg>
+    </div>
+    <div class="art-text">
+      <p class="eyebrow">Explainable machine learning</p>
+      <h1>See the risk.<br>Then see why.</h1>
+      <p>FraudShield AI scores mobile money and digital payments, then opens the model with SHAP and LIME so an analyst can inspect the decision.</p>
+      <ul class="art-points">
+        <li>Live model scores, not mock numbers</li>
+        <li>SHAP and LIME on each flagged case</li>
+        <li>Demonstration data only — no live bank connection</li>
+      </ul>
+    </div>
   </section>
-  <form method="post" class="signin"><span class="mark big"></span><h2>Sign in to Fraud Monitor</h2>
+  <form method="post" class="signin">
+    <span class="logo big" aria-hidden="true">
+      <svg viewBox="0 0 48 48"><path d="M24 4 8 10v12c0 11 7.2 18.6 16 22 8.8-3.4 16-11 16-22V10L24 4Z"/><path d="M24 14v12l8 4"/></svg>
+    </span>
+    <p class="eyebrow">Analyst console</p>
+    <h2>Sign in to FraudShield AI</h2>
+    <p class="muted">Use the local administrator password set for this demonstration.</p>
     <input type="hidden" name="csrf" value="{{ session.csrf }}">
-    <label>Password <input type="password" name="password" required autofocus></label>
-    <button class="primary">Sign in</button></form>
+    <label>Password
+      <input type="password" name="password" required autofocus autocomplete="current-password">
+    </label>
+    <button class="primary glow">Enter the console</button>
+  </form>
 </div>
 {% endblock %}

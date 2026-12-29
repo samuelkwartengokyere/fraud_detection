@@ -1,0 +1,17 @@
+{
+  "name": "FraudShield AI",
+  "short_name": "FraudShield",
+  "description": "Explainable fraud detection demonstration console",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#06101c",
+  "theme_color": "#071422",
+  "icons": [
+    {
+      "src": "/static/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
